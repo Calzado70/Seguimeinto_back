@@ -1,3 +1,4 @@
+/* Gian Carlos ADSO */
 import { Router } from 'express';
 import { eliminar, insertarusuario, login, modificar, mostar, obtenerUsuarioPorId, } from '../controllers/controller.usuario';
 import { verifyToken, verifyAdministrador } from '../middleware/oauth';

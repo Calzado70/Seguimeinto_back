@@ -1,3 +1,4 @@
+-- Gian Carlos ADSO
 -- ============================================================
 -- FIX: triggers de historial tolerantes a usuario NULL
 -- Motivo: al crear inventario de un producto sin movimientos

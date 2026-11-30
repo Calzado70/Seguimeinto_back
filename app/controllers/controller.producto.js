@@ -1,3 +1,4 @@
+﻿/* Gian Carlos ADSO */
 import poolBetrost from "../config/mysql.db";
 import { success, error } from "../messages/browser";
 import {
@@ -24,7 +25,7 @@ const consultar_inventario = async (req, res) => {
 
     const params = [];
 
-    // 🔍 filtro opcional por bodega
+    // ðŸ” filtro opcional por bodega
     if (nombre_bodega) {
       query += ` WHERE bodega = ?`;
       params.push(nombre_bodega.trim());
@@ -52,7 +53,7 @@ const consultar_inventario = async (req, res) => {
 const consultar_stock = async (req, res) => {
   const { codigo_producto } = req.query;
 
-  // Validar que codigo_producto esté presente y sea válido
+  // Validar que codigo_producto estÃ© presente y sea vÃ¡lido
   if (
     !codigo_producto ||
     typeof codigo_producto !== "string" ||
@@ -62,7 +63,7 @@ const consultar_stock = async (req, res) => {
       req,
       res,
       400,
-      "El código del producto debe ser una cadena no vacía",
+      "El cÃ³digo del producto debe ser una cadena no vacÃ­a",
     );
   }
 
@@ -78,7 +79,7 @@ const consultar_stock = async (req, res) => {
         req,
         res,
         404,
-        "No se encontró stock disponible para el producto especificado",
+        "No se encontrÃ³ stock disponible para el producto especificado",
       );
     }
   } catch (err) {
@@ -140,7 +141,7 @@ const iniciar_sesion_escaneo = async (req, res) => {
       req,
       res,
       400,
-      "El ID de la bodega debe ser un número entero positivo",
+      "El ID de la bodega debe ser un nÃºmero entero positivo",
     );
   }
 
@@ -149,7 +150,7 @@ const iniciar_sesion_escaneo = async (req, res) => {
       req,
       res,
       403,
-      "Solo se permite iniciar sesión de escaneo en la bodega principal",
+      "Solo se permite iniciar sesiÃ³n de escaneo en la bodega principal",
     );
   }
 
@@ -193,18 +194,18 @@ const iniciar_sesion_escaneo = async (req, res) => {
       return error(req, res, 400, mensaje);
     }
   } catch (err) {
-    console.error("Error al iniciar sesión de escaneo:", err);
+    console.error("Error al iniciar sesiÃ³n de escaneo:", err);
     return error(
       req,
       res,
       500,
-      "Error interno del servidor al iniciar sesión de escaneo",
+      "Error interno del servidor al iniciar sesiÃ³n de escaneo",
     );
   }
 };
 
 const agregar_producto_sesion = async (req, res) => {
-  console.log("📦 Body recibido en /product/agregar:", req.body);
+  console.log("ðŸ“¦ Body recibido en /product/agregar:", req.body);
   const { id_sesion, codigo_producto, cantidad } = req.body;
 
   // Validate input parameters
@@ -213,7 +214,7 @@ const agregar_producto_sesion = async (req, res) => {
       req,
       res,
       400,
-      "El ID de la sesión debe ser un número entero positivo",
+      "El ID de la sesiÃ³n debe ser un nÃºmero entero positivo",
     );
   }
   if (
@@ -225,7 +226,7 @@ const agregar_producto_sesion = async (req, res) => {
       req,
       res,
       400,
-      "El código del producto debe ser una cadena no vacía",
+      "El cÃ³digo del producto debe ser una cadena no vacÃ­a",
     );
   }
   if (!cantidad || isNaN(cantidad) || cantidad <= 0) {
@@ -233,7 +234,7 @@ const agregar_producto_sesion = async (req, res) => {
       req,
       res,
       400,
-      "La cantidad debe ser un número entero positivo",
+      "La cantidad debe ser un nÃºmero entero positivo",
     );
   }
 
@@ -254,12 +255,12 @@ const agregar_producto_sesion = async (req, res) => {
       error(req, res, 400, mensaje);
     }
   } catch (error) {
-    console.error("Error al agregar producto a la sesión:", error);
+    console.error("Error al agregar producto a la sesiÃ³n:", error);
     error(
       req,
       res,
       500,
-      "Error interno del servidor al agregar producto a la sesión",
+      "Error interno del servidor al agregar producto a la sesiÃ³n",
     );
   }
 };
@@ -273,7 +274,7 @@ const obtener_detalle_sesion = async (req, res) => {
       req,
       res,
       400,
-      "El ID de la sesión debe ser un número entero positivo",
+      "El ID de la sesiÃ³n debe ser un nÃºmero entero positivo",
     );
   }
 
@@ -288,7 +289,7 @@ const obtener_detalle_sesion = async (req, res) => {
     const detalles = results[1] || [];
 
     if (!sesion) {
-      return error(req, res, 404, "No se encontró la sesión especificada");
+      return error(req, res, 404, "No se encontrÃ³ la sesiÃ³n especificada");
     }
 
     // Return both the session summary and product details
@@ -297,12 +298,12 @@ const obtener_detalle_sesion = async (req, res) => {
       detalles,
     });
   } catch (err) {
-    console.error("Error al obtener detalle de la sesión:", err);
+    console.error("Error al obtener detalle de la sesiÃ³n:", err);
     error(
       req,
       res,
       500,
-      "Error interno del servidor al obtener detalle de la sesión",
+      "Error interno del servidor al obtener detalle de la sesiÃ³n",
     );
   }
 };
@@ -316,7 +317,7 @@ const cancelar_sesion_escaneo = async (req, res) => {
       req,
       res,
       400,
-      "El ID de la sesión debe ser un número entero positivo",
+      "El ID de la sesiÃ³n debe ser un nÃºmero entero positivo",
     );
   }
 
@@ -331,18 +332,18 @@ const cancelar_sesion_escaneo = async (req, res) => {
 
     const { mensaje } = output[0];
 
-    if (mensaje === "Sesión cancelada correctamente") {
+    if (mensaje === "SesiÃ³n cancelada correctamente") {
       success(req, res, 200, { mensaje });
     } else {
       error(req, res, 400, mensaje);
     }
   } catch (err) {
-    console.error("Error al cancelar sesión de escaneo:", err);
+    console.error("Error al cancelar sesiÃ³n de escaneo:", err);
     error(
       req,
       res,
       500,
-      "Error interno del servidor al cancelar sesión de escaneo",
+      "Error interno del servidor al cancelar sesiÃ³n de escaneo",
     );
   }
 };
@@ -366,7 +367,7 @@ const finalizarSesionEscaneo = async (req, res) => {
         `SELECT @mensaje AS mensaje;`,
       );
 
-      console.log("📦 MENSAJE DEL SP:", mensaje);
+      console.log("ðŸ“¦ MENSAJE DEL SP:", mensaje);
 
       if (mensaje.toLowerCase().includes("error")) {
         return res.status(400).json({ mensaje });
@@ -377,8 +378,8 @@ const finalizarSesionEscaneo = async (req, res) => {
       connection.release();
     }
   } catch (error) {
-    console.error("Error al finalizar sesión:", error);
-    res.status(500).json({ error: "Error al finalizar la sesión de escaneo" });
+    console.error("Error al finalizar sesiÃ³n:", error);
+    res.status(500).json({ error: "Error al finalizar la sesiÃ³n de escaneo" });
   }
 };
 
@@ -621,17 +622,17 @@ const finalizarProductoTerminada = async (req, res) => {
   }
 
   if (!caracteristica) {
-    return error(req, res, 400, "La característica es obligatoria");
+    return error(req, res, 400, "La caracterÃ­stica es obligatoria");
   }
 
-  // Agregar cero adelante si la característica tiene menos de 4 caracteres (ej: 30P → 030P)
+  // Agregar cero adelante si la caracterÃ­stica tiene menos de 4 caracteres (ej: 30P â†’ 030P)
   if (caracteristica.length < 4) {
     caracteristica = caracteristica.padStart(4, "0");
   }
 
   const tiposValidos = ["ENTRADA", "PROCESO", "COMPLETO"];
   if (!tiposValidos.includes(tipo_movimiento)) {
-    return error(req, res, 400, "Tipo de movimiento inválido");
+    return error(req, res, 400, "Tipo de movimiento invÃ¡lido");
   }
 
   let connection;
@@ -654,12 +655,12 @@ const finalizarProductoTerminada = async (req, res) => {
       baseCodigo = codigo_producto.substring(3);
     }
 
-    // 3. Validar que el código base tenga suficientes caracteres
+    // 3. Validar que el cÃ³digo base tenga suficientes caracteres
     if (baseCodigo.length < 3) {
-      return error(req, res, 400, "Código demasiado corto");
+      return error(req, res, 400, "CÃ³digo demasiado corto");
     }
 
-    // 4. Construir código final: base[0..-2] + caracteristica + base[-2..]
+    // 4. Construir cÃ³digo final: base[0..-2] + caracteristica + base[-2..]
     const codigoFinal =
       baseCodigo.slice(0, -2) + caracteristica + baseCodigo.slice(-2);
 
@@ -672,18 +673,18 @@ const finalizarProductoTerminada = async (req, res) => {
       return error(req, res, 404, "Producto no encontrado");
     }
 
-    // 6. Determinar bodegas según el flujo
+    // 6. Determinar bodegas segÃºn el flujo
     let bodegaConsumo;
     let bodegaDestino;
     let crearProductoNuevo;
 
-    // Terminada Completo (25) + COMPLETO → consume de Terminada Proceso (6) → crea producto nuevo
+    // Terminada Completo (25) + COMPLETO â†’ consume de Terminada Proceso (6) â†’ crea producto nuevo
     if (id_bodega_origen === 25 && tipo_movimiento === "COMPLETO") {
       bodegaConsumo = 6;
       bodegaDestino = 25;
       crearProductoNuevo = 1;
     }
-    // Terminada Proceso (6) + PROCESO/ENTRADA → consume de Montaje Completo (21) → genera código con característica
+    // Terminada Proceso (6) + PROCESO/ENTRADA â†’ consume de Montaje Completo (21) â†’ genera cÃ³digo con caracterÃ­stica
     else if (id_bodega_origen === 6 && ["PROCESO", "ENTRADA"].includes(tipo_movimiento)) {
       bodegaConsumo = 21;
       bodegaDestino = 6;
@@ -696,7 +697,7 @@ const finalizarProductoTerminada = async (req, res) => {
       crearProductoNuevo = 1;
     }
 
-    // 7. Construir observación
+    // 7. Construir observaciÃ³n
     const observacion = `${crearProductoNuevo ? codigoFinal : baseCodigo}`;
 
     // 8. Llamar SP simplificado
@@ -749,9 +750,9 @@ const finalizarProductoTerminada = async (req, res) => {
 };
 
 // Ajusta el inventario de un producto en una bodega a una cantidad contada
-// en físico. El enum de movimientos.tipo_movimiento no incluye 'AJUSTE', por
+// en fÃ­sico. El enum de movimientos.tipo_movimiento no incluye 'AJUSTE', por
 // eso se registra como 'ENTRADA' con el delta (positivo o negativo), igual
-// que la importación de saldos. Devuelve el detalle del ajuste aplicado.
+// que la importaciÃ³n de saldos. Devuelve el detalle del ajuste aplicado.
 async function aplicarAjuste(connection, req, {
   id_bodega,
   id_producto,
@@ -854,7 +855,7 @@ const ajustarInventario = async (req, res) => {
     Number.isNaN(cantidadFisica) ||
     cantidadFisica < 0
   ) {
-    return error(req, res, 400, "Faltan campos obligatorios o cantidad inválida");
+    return error(req, res, 400, "Faltan campos obligatorios o cantidad invÃ¡lida");
   }
 
   const idUsuario = Number.parseInt(req.user.id_usuario, 10);
@@ -887,8 +888,8 @@ const ajustarInventario = async (req, res) => {
   }
 };
 
-// Ajuste por lote (toma física): fija la cantidad contada de varios productos
-// de una bodega en una sola transacción. `ajustes` = [{ id_producto, codigo,
+// Ajuste por lote (toma fÃ­sica): fija la cantidad contada de varios productos
+// de una bodega en una sola transacciÃ³n. `ajustes` = [{ id_producto, codigo,
 // cantidad_fisica }]. Solo aplica las filas cuya cantidad difiere del sistema.
 const ajustarInventarioLote = async (req, res) => {
   const { id_bodega, motivo, ajustes } = req.body || {};
@@ -906,7 +907,7 @@ const ajustarInventarioLote = async (req, res) => {
     return error(req, res, 400, "Debe enviar al menos un producto a ajustar.");
   }
   if (ajustes.length > 2000) {
-    return error(req, res, 400, "Máximo 2000 productos por ajuste.");
+    return error(req, res, 400, "MÃ¡ximo 2000 productos por ajuste.");
   }
 
   const idUsuario = Number.parseInt(req.user.id_usuario, 10);
@@ -921,7 +922,7 @@ const ajustarInventarioLote = async (req, res) => {
     for (const item of ajustes) {
       const cantidadFisica = Number.parseInt(item.cantidad_fisica, 10);
       if (Number.isNaN(cantidadFisica) || cantidadFisica < 0) {
-        throw new Error(`Cantidad inválida para "${item.codigo ?? item.id_producto}".`);
+        throw new Error(`Cantidad invÃ¡lida para "${item.codigo ?? item.id_producto}".`);
       }
 
       const resultado = await aplicarAjuste(connection, req, {
@@ -964,9 +965,9 @@ function normalizarMotivo(valor) {
 const crear_producto = async (req, res) => {
   let { codigo, caracteristica } = req.body;
 
-  // Validar el código
+  // Validar el cÃ³digo
   if (!codigo || typeof codigo !== "string" || codigo.trim() === "") {
-    return error(req, res, 400, "El código es obligatorio y debe ser texto.");
+    return error(req, res, 400, "El cÃ³digo es obligatorio y debe ser texto.");
   }
 
   // Si no hay caracteristica, usar "N/A" por defecto
@@ -993,7 +994,7 @@ const crear_producto = async (req, res) => {
         req,
         res,
         400,
-        "El código ya está registrado o está inactivo.",
+        "El cÃ³digo ya estÃ¡ registrado o estÃ¡ inactivo.",
       );
     }
 
@@ -1028,7 +1029,7 @@ const actualizarCaracteristica = async (req, res) => {
       connection.release();
     }
   } catch (error) {
-    console.error("Error al actualizar característica:", error);
+    console.error("Error al actualizar caracterÃ­stica:", error);
     res.status(500).json({ error: "Error interno del servidor" });
   }
 };
@@ -1042,7 +1043,7 @@ const consultarCodigo = async (req, res) => {
   if (!codigo_barras) {
     return res.status(400).json({
       ok: false,
-      mensaje: "Código requerido",
+      mensaje: "CÃ³digo requerido",
     });
   }
 
@@ -1066,7 +1067,7 @@ estado
     if (!rows.length) {
       return res.status(404).json({
         ok: false,
-        mensaje: "Código no registrado",
+        mensaje: "CÃ³digo no registrado",
       });
     }
 
@@ -1083,11 +1084,10 @@ estado
     });
   }
 };
-
 /**
  * Consulta informativa de SKU para la pantalla de transferencia.
  * Recibe { codigos: ["CI...", ...] } y devuelve solo los codigos que
- * existen en sku_productos. El frontend muestra "NA" para el resto.
+ * existen en sku_productos. El frontend muestra "NA"/"N/A" para el resto.
  */
 const consultarSku = async (req, res) => {
   try {
@@ -1116,13 +1116,16 @@ const consultarSku = async (req, res) => {
     }
 
     const [rows] = await poolBetrost.query(
-      "SELECT codigo, sku FROM sku_productos WHERE codigo IN (?)",
+      "SELECT codigo, sku, COALESCE(NULLIF(TRIM(descripcion), ''), 'N/A') AS descripcion FROM sku_productos WHERE codigo IN (?)",
       [codigos],
     );
 
     const skus = {};
     rows.forEach((fila) => {
-      skus[fila.codigo] = fila.sku;
+      skus[fila.codigo] = {
+        sku: fila.sku || "NA",
+        descripcion: fila.descripcion || "N/A",
+      };
     });
 
     return res.status(200).json({ ok: true, skus });
@@ -1135,11 +1138,10 @@ const consultarSku = async (req, res) => {
     });
   }
 };
-
 const listar_catalogo = async (req, res) => {
   const { limit, offset } = normalizarPaginacion(req.query);
 
-  // El buscador del frontend filtra por estas mismas tres columnas, así
+  // El buscador del frontend filtra por estas mismas tres columnas, asÃ­
   // que el filtro viaja al servidor en lugar de recorrer la tabla entera
   // en el navegador.
   const busqueda = (req.query.buscar || "").trim();
@@ -1174,12 +1176,12 @@ LIMIT ? OFFSET ?`,
   } catch (err) {
     console.error(err);
 
-    return error(req, res, 500, "Error consultando catálogo");
+    return error(req, res, 500, "Error consultando catÃ¡logo");
   }
 };
 
 // Listado paginado de la tabla `productos` (maestro de productos), con
-// búsqueda por código/característica y filtro opcional por estado.
+// bÃºsqueda por cÃ³digo/caracterÃ­stica y filtro opcional por estado.
 const listar_productos = async (req, res) => {
   const { limit, offset } = normalizarPaginacion(req.query);
 
@@ -1262,13 +1264,13 @@ VALUES
     });
 
     return success(req, res, 200, {
-      mensaje: "Producto agregado al catálogo",
+      mensaje: "Producto agregado al catÃ¡logo",
     });
   } catch (err) {
     console.error(err);
 
     if (err.errno === 1062) {
-      return error(req, res, 400, "El código ya existe");
+      return error(req, res, 400, "El cÃ³digo ya existe");
     }
 
     return error(req, res, 500, "Error creando producto");
@@ -1311,12 +1313,12 @@ WHERE id_catalogo=?
     });
 
     return success(req, res, 200, {
-      mensaje: "Catálogo actualizado",
+      mensaje: "CatÃ¡logo actualizado",
     });
   } catch (err) {
     console.error(err);
 
-    return error(req, res, 500, "Error actualizando catálogo");
+    return error(req, res, 500, "Error actualizando catÃ¡logo");
   }
 };
 
@@ -1408,7 +1410,7 @@ const inhabilitar_catalogo = async (req, res) => {
 };
 
 // ============================================================
-// CONSUMO A LOGÍSTICA (Terminada Completo 25 → Logística 27)
+// CONSUMO A LOGÃSTICA (Terminada Completo 25 â†’ LogÃ­stica 27)
 // ============================================================
 
 const BODEGA_TERMINADA_COMPLETO = 25;
@@ -1419,13 +1421,13 @@ const consultarConsumoLogistica = async (req, res) => {
   const { codigo_barras } = req.query;
 
   if (!codigo_barras || typeof codigo_barras !== "string" || codigo_barras.trim() === "") {
-    return error(req, res, 400, "El código de barras es obligatorio");
+    return error(req, res, 400, "El cÃ³digo de barras es obligatorio");
   }
 
   const barcode = codigo_barras.trim();
 
   try {
-    // 1. Buscar la referencia en el catálogo
+    // 1. Buscar la referencia en el catÃ¡logo
     const [rows] = await poolBetrost.query(
       `
       SELECT
@@ -1442,7 +1444,7 @@ const consultarConsumoLogistica = async (req, res) => {
     );
 
     if (!rows.length) {
-      return error(req, res, 404, "Código de barras no registrado en el catálogo");
+      return error(req, res, 404, "CÃ³digo de barras no registrado en el catÃ¡logo");
     }
 
     const catalogo = rows[0];
@@ -1483,7 +1485,7 @@ const consultarConsumoLogistica = async (req, res) => {
       bodega_logistica: BODEGA_LOGISTICA,
     });
   } catch (err) {
-    console.error("Error consultando consumo logística:", err);
+    console.error("Error consultando consumo logÃ­stica:", err);
     return error(req, res, 500, "Error interno del servidor al consultar el producto");
   }
 };
@@ -1497,7 +1499,7 @@ const ejecutarConsumoLogistica = async (req, res) => {
   observaciones = observaciones?.trim() || "";
 
   if (!codigo_producto || Number.isNaN(cantidad) || cantidad <= 0) {
-    return error(req, res, 400, "Código del producto y cantidad son obligatorios");
+    return error(req, res, 400, "CÃ³digo del producto y cantidad son obligatorios");
   }
 
   let connection;
@@ -1556,24 +1558,24 @@ const ejecutarConsumoLogistica = async (req, res) => {
       res,
       200,
       { mensaje, codigo_producto, cantidad },
-      "CONSUMO A LOGÍSTICA EXITOSO",
+      "CONSUMO A LOGÃSTICA EXITOSO",
     );
   } catch (err) {
-    console.error("Error ejecutando consumo logística:", err);
-    return error(req, res, 500, "Error interno del servidor al consumir a logística");
+    console.error("Error ejecutando consumo logÃ­stica:", err);
+    return error(req, res, 500, "Error interno del servidor al consumir a logÃ­stica");
   } finally {
     if (connection) connection.release();
   }
 };
 // ============================================================
-// CONSUMO TERMINADA COMPLETO (Terminada Proceso 6 → Terminada Completo 25)
+// CONSUMO TERMINADA COMPLETO (Terminada Proceso 6 â†’ Terminada Completo 25)
 // ============================================================
 
 const consultarConsumoTerminadaProceso = async (req, res) => {
   const { codigo_barras } = req.query;
 
   if (!codigo_barras || typeof codigo_barras !== "string" || codigo_barras.trim() === "") {
-    return error(req, res, 400, "El código de barras es obligatorio");
+    return error(req, res, 400, "El cÃ³digo de barras es obligatorio");
   }
 
   const barcode = codigo_barras.trim();
@@ -1595,7 +1597,7 @@ const consultarConsumoTerminadaProceso = async (req, res) => {
     );
 
     if (!rows.length) {
-      return error(req, res, 404, "Código de barras no registrado en el catálogo");
+      return error(req, res, 404, "CÃ³digo de barras no registrado en el catÃ¡logo");
     }
 
     const catalogo = rows[0];
@@ -1649,7 +1651,7 @@ const ejecutarConsumoTerminadaProceso = async (req, res) => {
   observaciones = observaciones?.trim() || "";
 
   if (!codigo_producto || Number.isNaN(cantidad) || cantidad <= 0) {
-    return error(req, res, 400, "Código del producto y cantidad son obligatorios");
+    return error(req, res, 400, "CÃ³digo del producto y cantidad son obligatorios");
   }
 
   let connection;

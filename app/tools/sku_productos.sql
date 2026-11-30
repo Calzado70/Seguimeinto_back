@@ -1,8 +1,10 @@
+-- Gian Carlos ADSO
 -- ============================================================
 -- SKU informativo para la pantalla de transferencia
 -- Fuente: BASE DE DATOS STICKRES CODIGO DE BARRAS.xlsx
 --   items -> codigo del producto
 --   Ref   -> SKU informativo
+--   Descripcion -> descripcion informativa (V2)
 -- Generado: 2026-11-13
 -- Filas leidas: 2019 | Codigos unicos: 1953
 -- ============================================================
@@ -10,6 +12,7 @@
 CREATE TABLE IF NOT EXISTS `sku_productos` (
   `codigo` varchar(50) NOT NULL,
   `sku` varchar(50) NOT NULL,
+  `descripcion` varchar(255) NOT NULL DEFAULT 'N/A',
   `fecha_actualizacion` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`codigo`),
   KEY `idx_sku_productos_sku` (`sku`)

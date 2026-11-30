@@ -1,3 +1,4 @@
+/* Gian Carlos ADSO */
 import { Router } from "express";
 import { catalogos, importar } from "../controllers/controller.importacion";
 import { verifyToken, verifyAdministrador } from "../middleware/oauth";

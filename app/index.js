@@ -1,3 +1,4 @@
+/* Gian Carlos ADSO */
 import app from "./app.js";
 import { msjConsole, mensa } from "./messages/consola.js";
 

@@ -1,3 +1,4 @@
+/* Gian Carlos ADSO */
 /**
  * Este es menajes de la consola
  * @module crt-mensajes-consola

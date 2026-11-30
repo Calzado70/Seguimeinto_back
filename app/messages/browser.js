@@ -1,3 +1,4 @@
+/* Gian Carlos ADSO */
 export const messageBrowse = {
     principal: "Bienvenido",
     home: "Hola home",

@@ -1,3 +1,4 @@
+-- Gian Carlos ADSO
 DROP PROCEDURE IF EXISTS `sp_agregar_producto_sesion`;
 
 DELIMITER $$

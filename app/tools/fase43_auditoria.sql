@@ -1,3 +1,4 @@
+-- Gian Carlos ADSO
 -- ============================================================
 -- Fase 4.3 — Auditoría (ver PLAN_MEJORAS.md, sección 4.3)
 --

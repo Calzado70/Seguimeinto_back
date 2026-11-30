@@ -1,3 +1,4 @@
+/* Gian Carlos ADSO */
 import poolBetrost from "../config/mysql.db";
 import { success, error } from "../messages/browser";
 import { recortarFila, registrarAuditoria } from "../utils/auditoria";
