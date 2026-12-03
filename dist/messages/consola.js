@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.msjConsole = exports.mensa = void 0;
 var _colors = _interopRequireDefault(require("colors"));
+/* Gian Carlos ADSO */
 /**
  * Este es menajes de la consola
  * @module crt-mensajes-consola

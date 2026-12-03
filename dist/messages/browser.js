@@ -4,6 +4,7 @@ Object.defineProperty(exports, "__esModule", {
   value: true
 });
 exports.success = exports.messageBrowse = exports.error = void 0;
+/* Gian Carlos ADSO */
 var messageBrowse = exports.messageBrowse = {
   principal: "Bienvenido",
   home: "Hola home",

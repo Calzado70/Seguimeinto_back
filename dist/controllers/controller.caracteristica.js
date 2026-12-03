@@ -12,6 +12,8 @@ var _mysql = _interopRequireDefault(require("../config/mysql.db"));
 var _browser = require("../messages/browser");
 var _auditoria = require("../utils/auditoria");
 var _dotenv = require("dotenv");
+/* Gian Carlos ADSO */
+
 (0, _dotenv.config)();
 var listar = exports.listar = /*#__PURE__*/function () {
   var _ref = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee(req, res) {

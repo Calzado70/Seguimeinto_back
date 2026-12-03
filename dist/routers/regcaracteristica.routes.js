@@ -7,6 +7,8 @@ exports["default"] = void 0;
 var _express = require("express");
 var _controller = require("../controllers/controller.caracteristica");
 var _oauth = require("../middleware/oauth");
+/* Gian Carlos ADSO */
+
 var rutaCaracteristica = (0, _express.Router)();
 rutaCaracteristica.get("/listar", _oauth.verifyToken, _controller.listar);
 rutaCaracteristica.post("/crear", _oauth.verifyToken, _oauth.verifyAdministrador, _controller.crear);

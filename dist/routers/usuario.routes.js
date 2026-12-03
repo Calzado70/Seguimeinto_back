@@ -8,6 +8,8 @@ var _express = require("express");
 var _controller = require("../controllers/controller.usuario");
 var _oauth = require("../middleware/oauth");
 var _rateLimit = require("../middleware/rateLimit");
+/* Gian Carlos ADSO */
+
 var rutausaurio = (0, _express.Router)();
 
 // rutas de la base de datos betrost

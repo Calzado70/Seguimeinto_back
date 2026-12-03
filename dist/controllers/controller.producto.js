@@ -20,7 +20,7 @@ function _createForOfIteratorHelper(r, e) { var t = "undefined" != typeof Symbol
 function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
 function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
-function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { (0, _defineProperty2["default"])(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { (0, _defineProperty2["default"])(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; } /* Gian Carlos ADSO */
 (0, _dotenv.config)();
 var consultar_inventario = exports.consultar_inventario = /*#__PURE__*/function () {
   var _ref = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee(req, res) {
@@ -31,7 +31,7 @@ var consultar_inventario = exports.consultar_inventario = /*#__PURE__*/function 
           nombre_bodega = req.query.nombre_bodega;
           _context.prev = 1;
           query = "\n      SELECT *\n      FROM vista_inventario_con_observacion\n    ";
-          params = []; // 🔍 filtro opcional por bodega
+          params = []; // ðŸ” filtro opcional por bodega
           if (nombre_bodega) {
             query += " WHERE bodega = ?";
             params.push(nombre_bodega.trim());
@@ -73,12 +73,12 @@ var consultar_stock = exports.consultar_stock = /*#__PURE__*/function () {
     return _regenerator["default"].wrap(function (_context2) {
       while (1) switch (_context2.prev = _context2.next) {
         case 0:
-          codigo_producto = req.query.codigo_producto; // Validar que codigo_producto esté presente y sea válido
+          codigo_producto = req.query.codigo_producto; // Validar que codigo_producto estÃ© presente y sea vÃ¡lido
           if (!(!codigo_producto || typeof codigo_producto !== "string" || codigo_producto.trim() === "")) {
             _context2.next = 1;
             break;
           }
-          return _context2.abrupt("return", (0, _browser.error)(req, res, 400, "El código del producto debe ser una cadena no vacía"));
+          return _context2.abrupt("return", (0, _browser.error)(req, res, 400, "El cÃ³digo del producto debe ser una cadena no vacÃ­a"));
         case 1:
           _context2.prev = 1;
           _context2.next = 2;
@@ -90,7 +90,7 @@ var consultar_stock = exports.consultar_stock = /*#__PURE__*/function () {
           if (respuesta[0] && respuesta[0].length > 0) {
             (0, _browser.success)(req, res, 200, respuesta[0]);
           } else {
-            (0, _browser.error)(req, res, 404, "No se encontró stock disponible para el producto especificado");
+            (0, _browser.error)(req, res, 404, "No se encontrÃ³ stock disponible para el producto especificado");
           }
           _context2.next = 4;
           break;
@@ -170,13 +170,13 @@ var iniciar_sesion_escaneo = exports.iniciar_sesion_escaneo = /*#__PURE__*/funct
             _context4.next = 1;
             break;
           }
-          return _context4.abrupt("return", (0, _browser.error)(req, res, 400, "El ID de la bodega debe ser un número entero positivo"));
+          return _context4.abrupt("return", (0, _browser.error)(req, res, 400, "El ID de la bodega debe ser un nÃºmero entero positivo"));
         case 1:
           if (!(parseInt(id_bodega) !== 1)) {
             _context4.next = 2;
             break;
           }
-          return _context4.abrupt("return", (0, _browser.error)(req, res, 403, "Solo se permite iniciar sesión de escaneo en la bodega principal"));
+          return _context4.abrupt("return", (0, _browser.error)(req, res, 403, "Solo se permite iniciar sesiÃ³n de escaneo en la bodega principal"));
         case 2:
           if (!(!nombre_usuario || typeof nombre_usuario !== "string")) {
             _context4.next = 3;
@@ -224,8 +224,8 @@ var iniciar_sesion_escaneo = exports.iniciar_sesion_escaneo = /*#__PURE__*/funct
         case 10:
           _context4.prev = 10;
           _t4 = _context4["catch"](3);
-          console.error("Error al iniciar sesión de escaneo:", _t4);
-          return _context4.abrupt("return", (0, _browser.error)(req, res, 500, "Error interno del servidor al iniciar sesión de escaneo"));
+          console.error("Error al iniciar sesiÃ³n de escaneo:", _t4);
+          return _context4.abrupt("return", (0, _browser.error)(req, res, 500, "Error interno del servidor al iniciar sesiÃ³n de escaneo"));
         case 11:
         case "end":
           return _context4.stop();
@@ -242,25 +242,25 @@ var agregar_producto_sesion = exports.agregar_producto_sesion = /*#__PURE__*/fun
     return _regenerator["default"].wrap(function (_context5) {
       while (1) switch (_context5.prev = _context5.next) {
         case 0:
-          console.log("📦 Body recibido en /product/agregar:", req.body);
+          console.log("ðŸ“¦ Body recibido en /product/agregar:", req.body);
           _req$body2 = req.body, id_sesion = _req$body2.id_sesion, codigo_producto = _req$body2.codigo_producto, cantidad = _req$body2.cantidad; // Validate input parameters
           if (!(!id_sesion || isNaN(id_sesion) || id_sesion <= 0)) {
             _context5.next = 1;
             break;
           }
-          return _context5.abrupt("return", (0, _browser.error)(req, res, 400, "El ID de la sesión debe ser un número entero positivo"));
+          return _context5.abrupt("return", (0, _browser.error)(req, res, 400, "El ID de la sesiÃ³n debe ser un nÃºmero entero positivo"));
         case 1:
           if (!(!codigo_producto || typeof codigo_producto !== "string" || codigo_producto.trim() === "")) {
             _context5.next = 2;
             break;
           }
-          return _context5.abrupt("return", (0, _browser.error)(req, res, 400, "El código del producto debe ser una cadena no vacía"));
+          return _context5.abrupt("return", (0, _browser.error)(req, res, 400, "El cÃ³digo del producto debe ser una cadena no vacÃ­a"));
         case 2:
           if (!(!cantidad || isNaN(cantidad) || cantidad <= 0)) {
             _context5.next = 3;
             break;
           }
-          return _context5.abrupt("return", (0, _browser.error)(req, res, 400, "La cantidad debe ser un número entero positivo"));
+          return _context5.abrupt("return", (0, _browser.error)(req, res, 400, "La cantidad debe ser un nÃºmero entero positivo"));
         case 3:
           _context5.prev = 3;
           _context5.next = 4;
@@ -288,8 +288,8 @@ var agregar_producto_sesion = exports.agregar_producto_sesion = /*#__PURE__*/fun
         case 6:
           _context5.prev = 6;
           _t5 = _context5["catch"](3);
-          console.error("Error al agregar producto a la sesión:", _t5);
-          _t5(req, res, 500, "Error interno del servidor al agregar producto a la sesión");
+          console.error("Error al agregar producto a la sesiÃ³n:", _t5);
+          _t5(req, res, 500, "Error interno del servidor al agregar producto a la sesiÃ³n");
         case 7:
         case "end":
           return _context5.stop();
@@ -311,7 +311,7 @@ var obtener_detalle_sesion = exports.obtener_detalle_sesion = /*#__PURE__*/funct
             _context6.next = 1;
             break;
           }
-          return _context6.abrupt("return", (0, _browser.error)(req, res, 400, "El ID de la sesión debe ser un número entero positivo"));
+          return _context6.abrupt("return", (0, _browser.error)(req, res, 400, "El ID de la sesiÃ³n debe ser un nÃºmero entero positivo"));
         case 1:
           _context6.prev = 1;
           _context6.next = 2;
@@ -327,7 +327,7 @@ var obtener_detalle_sesion = exports.obtener_detalle_sesion = /*#__PURE__*/funct
             _context6.next = 3;
             break;
           }
-          return _context6.abrupt("return", (0, _browser.error)(req, res, 404, "No se encontró la sesión especificada"));
+          return _context6.abrupt("return", (0, _browser.error)(req, res, 404, "No se encontrÃ³ la sesiÃ³n especificada"));
         case 3:
           // Return both the session summary and product details
           (0, _browser.success)(req, res, 200, {
@@ -339,8 +339,8 @@ var obtener_detalle_sesion = exports.obtener_detalle_sesion = /*#__PURE__*/funct
         case 4:
           _context6.prev = 4;
           _t6 = _context6["catch"](1);
-          console.error("Error al obtener detalle de la sesión:", _t6);
-          (0, _browser.error)(req, res, 500, "Error interno del servidor al obtener detalle de la sesión");
+          console.error("Error al obtener detalle de la sesiÃ³n:", _t6);
+          (0, _browser.error)(req, res, 500, "Error interno del servidor al obtener detalle de la sesiÃ³n");
         case 5:
         case "end":
           return _context6.stop();
@@ -362,7 +362,7 @@ var cancelar_sesion_escaneo = exports.cancelar_sesion_escaneo = /*#__PURE__*/fun
             _context7.next = 1;
             break;
           }
-          return _context7.abrupt("return", (0, _browser.error)(req, res, 400, "El ID de la sesión debe ser un número entero positivo"));
+          return _context7.abrupt("return", (0, _browser.error)(req, res, 400, "El ID de la sesiÃ³n debe ser un nÃºmero entero positivo"));
         case 1:
           _context7.prev = 1;
           _context7.next = 2;
@@ -378,7 +378,7 @@ var cancelar_sesion_escaneo = exports.cancelar_sesion_escaneo = /*#__PURE__*/fun
           _yield$poolBetrost$qu18 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu17, 1);
           output = _yield$poolBetrost$qu18[0];
           mensaje = output[0].mensaje;
-          if (mensaje === "Sesión cancelada correctamente") {
+          if (mensaje === "SesiÃ³n cancelada correctamente") {
             (0, _browser.success)(req, res, 200, {
               mensaje: mensaje
             });
@@ -390,8 +390,8 @@ var cancelar_sesion_escaneo = exports.cancelar_sesion_escaneo = /*#__PURE__*/fun
         case 4:
           _context7.prev = 4;
           _t7 = _context7["catch"](1);
-          console.error("Error al cancelar sesión de escaneo:", _t7);
-          (0, _browser.error)(req, res, 500, "Error interno del servidor al cancelar sesión de escaneo");
+          console.error("Error al cancelar sesiÃ³n de escaneo:", _t7);
+          (0, _browser.error)(req, res, 500, "Error interno del servidor al cancelar sesiÃ³n de escaneo");
         case 5:
         case "end":
           return _context7.stop();
@@ -433,7 +433,7 @@ var finalizarSesionEscaneo = exports.finalizarSesionEscaneo = /*#__PURE__*/funct
           _yield$connection$que2 = (0, _slicedToArray2["default"])(_yield$connection$que, 1);
           _yield$connection$que3 = (0, _slicedToArray2["default"])(_yield$connection$que2[0], 1);
           mensaje = _yield$connection$que3[0].mensaje;
-          console.log("📦 MENSAJE DEL SP:", mensaje);
+          console.log("ðŸ“¦ MENSAJE DEL SP:", mensaje);
           if (!mensaje.toLowerCase().includes("error")) {
             _context8.next = 6;
             break;
@@ -455,9 +455,9 @@ var finalizarSesionEscaneo = exports.finalizarSesionEscaneo = /*#__PURE__*/funct
         case 9:
           _context8.prev = 9;
           _t8 = _context8["catch"](1);
-          console.error("Error al finalizar sesión:", _t8);
+          console.error("Error al finalizar sesiÃ³n:", _t8);
           res.status(500).json({
-            error: "Error al finalizar la sesión de escaneo"
+            error: "Error al finalizar la sesiÃ³n de escaneo"
           });
         case 10:
         case "end":
@@ -667,9 +667,9 @@ var finalizarProductoTerminada = exports.finalizarProductoTerminada = /*#__PURE_
             _context0.next = 3;
             break;
           }
-          return _context0.abrupt("return", (0, _browser.error)(req, res, 400, "La característica es obligatoria"));
+          return _context0.abrupt("return", (0, _browser.error)(req, res, 400, "La caracterÃ­stica es obligatoria"));
         case 3:
-          // Agregar cero adelante si la característica tiene menos de 4 caracteres (ej: 30P → 030P)
+          // Agregar cero adelante si la caracterÃ­stica tiene menos de 4 caracteres (ej: 30P â†’ 030P)
           if (caracteristica.length < 4) {
             caracteristica = caracteristica.padStart(4, "0");
           }
@@ -678,7 +678,7 @@ var finalizarProductoTerminada = exports.finalizarProductoTerminada = /*#__PURE_
             _context0.next = 4;
             break;
           }
-          return _context0.abrupt("return", (0, _browser.error)(req, res, 400, "Tipo de movimiento inválido"));
+          return _context0.abrupt("return", (0, _browser.error)(req, res, 400, "Tipo de movimiento invÃ¡lido"));
         case 4:
           _context0.prev = 4;
           _context0.next = 5;
@@ -704,14 +704,14 @@ var finalizarProductoTerminada = exports.finalizarProductoTerminada = /*#__PURE_
             baseCodigo = codigo_producto.substring(3);
           }
 
-          // 3. Validar que el código base tenga suficientes caracteres
+          // 3. Validar que el cÃ³digo base tenga suficientes caracteres
           if (!(baseCodigo.length < 3)) {
             _context0.next = 8;
             break;
           }
-          return _context0.abrupt("return", (0, _browser.error)(req, res, 400, "Código demasiado corto"));
+          return _context0.abrupt("return", (0, _browser.error)(req, res, 400, "CÃ³digo demasiado corto"));
         case 8:
-          // 4. Construir código final: base[0..-2] + caracteristica + base[-2..]
+          // 4. Construir cÃ³digo final: base[0..-2] + caracteristica + base[-2..]
           codigoFinal = baseCodigo.slice(0, -2) + caracteristica + baseCodigo.slice(-2); // 5. Obtener producto origen
           _context0.next = 9;
           return connection.query("SELECT id_producto FROM productos WHERE codigo = ? AND estado = 'ACTIVO' LIMIT 1", [baseCodigo]);
@@ -726,13 +726,13 @@ var finalizarProductoTerminada = exports.finalizarProductoTerminada = /*#__PURE_
           }
           return _context0.abrupt("return", (0, _browser.error)(req, res, 404, "Producto no encontrado"));
         case 10:
-          // Terminada Completo (25) + COMPLETO → consume de Terminada Proceso (6) → crea producto nuevo
+          // Terminada Completo (25) + COMPLETO â†’ consume de Terminada Proceso (6) â†’ crea producto nuevo
           if (id_bodega_origen === 25 && tipo_movimiento === "COMPLETO") {
             bodegaConsumo = 6;
             bodegaDestino = 25;
             crearProductoNuevo = 1;
           }
-          // Terminada Proceso (6) + PROCESO/ENTRADA → consume de Montaje Completo (21) → genera código con característica
+          // Terminada Proceso (6) + PROCESO/ENTRADA â†’ consume de Montaje Completo (21) â†’ genera cÃ³digo con caracterÃ­stica
           else if (id_bodega_origen === 6 && ["PROCESO", "ENTRADA"].includes(tipo_movimiento)) {
             bodegaConsumo = 21;
             bodegaDestino = 6;
@@ -745,7 +745,7 @@ var finalizarProductoTerminada = exports.finalizarProductoTerminada = /*#__PURE_
             crearProductoNuevo = 1;
           }
 
-          // 7. Construir observación
+          // 7. Construir observaciÃ³n
           observacion = "".concat(crearProductoNuevo ? codigoFinal : baseCodigo); // 8. Llamar SP simplificado
           _context0.next = 11;
           return connection.query("CALL sp_finalizar_producto_terminada(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, @mensaje);", [producto.id_producto, crearProductoNuevo ? codigoFinal : baseCodigo, caracteristica, cantidad, bodegaConsumo, bodegaDestino, id_usuario, tipo_movimiento, observacion, crearProductoNuevo]);
@@ -791,9 +791,9 @@ var finalizarProductoTerminada = exports.finalizarProductoTerminada = /*#__PURE_
 }();
 
 // Ajusta el inventario de un producto en una bodega a una cantidad contada
-// en físico. El enum de movimientos.tipo_movimiento no incluye 'AJUSTE', por
+// en fÃ­sico. El enum de movimientos.tipo_movimiento no incluye 'AJUSTE', por
 // eso se registra como 'ENTRADA' con el delta (positivo o negativo), igual
-// que la importación de saldos. Devuelve el detalle del ajuste aplicado.
+// que la importaciÃ³n de saldos. Devuelve el detalle del ajuste aplicado.
 function aplicarAjuste(_x19, _x20, _x21) {
   return _aplicarAjuste.apply(this, arguments);
 }
@@ -908,7 +908,7 @@ var ajustarInventario = exports.ajustarInventario = /*#__PURE__*/function () {
             _context1.next = 1;
             break;
           }
-          return _context1.abrupt("return", (0, _browser.error)(req, res, 400, "Faltan campos obligatorios o cantidad inválida"));
+          return _context1.abrupt("return", (0, _browser.error)(req, res, 400, "Faltan campos obligatorios o cantidad invÃ¡lida"));
         case 1:
           idUsuario = Number.parseInt(req.user.id_usuario, 10);
           _context1.prev = 2;
@@ -958,8 +958,8 @@ var ajustarInventario = exports.ajustarInventario = /*#__PURE__*/function () {
   };
 }();
 
-// Ajuste por lote (toma física): fija la cantidad contada de varios productos
-// de una bodega en una sola transacción. `ajustes` = [{ id_producto, codigo,
+// Ajuste por lote (toma fÃ­sica): fija la cantidad contada de varios productos
+// de una bodega en una sola transacciÃ³n. `ajustes` = [{ id_producto, codigo,
 // cantidad_fisica }]. Solo aplica las filas cuya cantidad difiere del sistema.
 var ajustarInventarioLote = exports.ajustarInventarioLote = /*#__PURE__*/function () {
   var _ref12 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee10(req, res) {
@@ -992,7 +992,7 @@ var ajustarInventarioLote = exports.ajustarInventarioLote = /*#__PURE__*/functio
             _context10.next = 4;
             break;
           }
-          return _context10.abrupt("return", (0, _browser.error)(req, res, 400, "Máximo 2000 productos por ajuste."));
+          return _context10.abrupt("return", (0, _browser.error)(req, res, 400, "MÃ¡ximo 2000 productos por ajuste."));
         case 4:
           idUsuario = Number.parseInt(req.user.id_usuario, 10);
           _context10.prev = 5;
@@ -1018,7 +1018,7 @@ var ajustarInventarioLote = exports.ajustarInventarioLote = /*#__PURE__*/functio
             _context10.next = 10;
             break;
           }
-          throw new Error("Cantidad inv\xE1lida para \"".concat((_item$codigo = item.codigo) !== null && _item$codigo !== void 0 ? _item$codigo : item.id_producto, "\"."));
+          throw new Error("Cantidad inv\xC3\xA1lida para \"".concat((_item$codigo = item.codigo) !== null && _item$codigo !== void 0 ? _item$codigo : item.id_producto, "\"."));
         case 10:
           _context10.next = 11;
           return aplicarAjuste(connection, req, {
@@ -1090,12 +1090,12 @@ var crear_producto = exports.crear_producto = /*#__PURE__*/function () {
     return _regenerator["default"].wrap(function (_context11) {
       while (1) switch (_context11.prev = _context11.next) {
         case 0:
-          _req$body6 = req.body, codigo = _req$body6.codigo, caracteristica = _req$body6.caracteristica; // Validar el código
+          _req$body6 = req.body, codigo = _req$body6.codigo, caracteristica = _req$body6.caracteristica; // Validar el cÃ³digo
           if (!(!codigo || typeof codigo !== "string" || codigo.trim() === "")) {
             _context11.next = 1;
             break;
           }
-          return _context11.abrupt("return", (0, _browser.error)(req, res, 400, "El código es obligatorio y debe ser texto."));
+          return _context11.abrupt("return", (0, _browser.error)(req, res, 400, "El cÃ³digo es obligatorio y debe ser texto."));
         case 1:
           // Si no hay caracteristica, usar "N/A" por defecto
           if (!caracteristica || typeof caracteristica !== "string" || caracteristica.trim() === "") {
@@ -1118,7 +1118,7 @@ var crear_producto = exports.crear_producto = /*#__PURE__*/function () {
             _context11.next = 5;
             break;
           }
-          return _context11.abrupt("return", (0, _browser.error)(req, res, 400, "El código ya está registrado o está inactivo."));
+          return _context11.abrupt("return", (0, _browser.error)(req, res, 400, "El cÃ³digo ya estÃ¡ registrado o estÃ¡ inactivo."));
         case 5:
           (0, _browser.error)(req, res, 500, "Error interno del servidor al crear el producto.");
         case 6:
@@ -1180,7 +1180,7 @@ var actualizarCaracteristica = exports.actualizarCaracteristica = /*#__PURE__*/f
         case 8:
           _context12.prev = 8;
           _t13 = _context12["catch"](1);
-          console.error("Error al actualizar característica:", _t13);
+          console.error("Error al actualizar caracterÃ­stica:", _t13);
           res.status(500).json({
             error: "Error interno del servidor"
           });
@@ -1210,7 +1210,7 @@ var consultarCodigo = exports.consultarCodigo = /*#__PURE__*/function () {
           }
           return _context13.abrupt("return", res.status(400).json({
             ok: false,
-            mensaje: "Código requerido"
+            mensaje: "CÃ³digo requerido"
           }));
         case 1:
           _context13.prev = 1;
@@ -1226,7 +1226,7 @@ var consultarCodigo = exports.consultarCodigo = /*#__PURE__*/function () {
           }
           return _context13.abrupt("return", res.status(404).json({
             ok: false,
-            mensaje: "Código no registrado"
+            mensaje: "CÃ³digo no registrado"
           }));
         case 3:
           return _context13.abrupt("return", res.status(200).json({
@@ -1251,11 +1251,10 @@ var consultarCodigo = exports.consultarCodigo = /*#__PURE__*/function () {
     return _ref16.apply(this, arguments);
   };
 }();
-
 /**
  * Consulta informativa de SKU para la pantalla de transferencia.
  * Recibe { codigos: ["CI...", ...] } y devuelve solo los codigos que
- * existen en sku_productos. El frontend muestra "NA" para el resto.
+ * existen en sku_productos. El frontend muestra "NA"/"N/A" para el resto.
  */
 var consultarSku = exports.consultarSku = /*#__PURE__*/function () {
   var _ref17 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee14(req, res) {
@@ -1287,14 +1286,17 @@ var consultarSku = exports.consultarSku = /*#__PURE__*/function () {
           }));
         case 2:
           _context14.next = 3;
-          return _mysql["default"].query("SELECT codigo, sku FROM sku_productos WHERE codigo IN (?)", [codigos]);
+          return _mysql["default"].query("SELECT codigo, sku, COALESCE(NULLIF(TRIM(descripcion), ''), 'N/A') AS descripcion FROM sku_productos WHERE codigo IN (?)", [codigos]);
         case 3:
           _yield$poolBetrost$qu21 = _context14.sent;
           _yield$poolBetrost$qu22 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu21, 1);
           rows = _yield$poolBetrost$qu22[0];
           skus = {};
           rows.forEach(function (fila) {
-            skus[fila.codigo] = fila.sku;
+            skus[fila.codigo] = {
+              sku: fila.sku || "NA",
+              descripcion: fila.descripcion || "N/A"
+            };
           });
           return _context14.abrupt("return", res.status(200).json({
             ok: true,
@@ -1324,7 +1326,7 @@ var listar_catalogo = exports.listar_catalogo = /*#__PURE__*/function () {
     return _regenerator["default"].wrap(function (_context15) {
       while (1) switch (_context15.prev = _context15.next) {
         case 0:
-          _normalizarPaginacion = (0, _paginacion.normalizarPaginacion)(req.query), limit = _normalizarPaginacion.limit, offset = _normalizarPaginacion.offset; // El buscador del frontend filtra por estas mismas tres columnas, así
+          _normalizarPaginacion = (0, _paginacion.normalizarPaginacion)(req.query), limit = _normalizarPaginacion.limit, offset = _normalizarPaginacion.offset; // El buscador del frontend filtra por estas mismas tres columnas, asÃ­
           // que el filtro viaja al servidor en lugar de recorrer la tabla entera
           // en el navegador.
           busqueda = (req.query.buscar || "").trim();
@@ -1347,7 +1349,7 @@ var listar_catalogo = exports.listar_catalogo = /*#__PURE__*/function () {
           _context15.prev = 4;
           _t16 = _context15["catch"](1);
           console.error(_t16);
-          return _context15.abrupt("return", (0, _browser.error)(req, res, 500, "Error consultando catálogo"));
+          return _context15.abrupt("return", (0, _browser.error)(req, res, 500, "Error consultando catÃ¡logo"));
         case 5:
         case "end":
           return _context15.stop();
@@ -1360,7 +1362,7 @@ var listar_catalogo = exports.listar_catalogo = /*#__PURE__*/function () {
 }();
 
 // Listado paginado de la tabla `productos` (maestro de productos), con
-// búsqueda por código/característica y filtro opcional por estado.
+// bÃºsqueda por cÃ³digo/caracterÃ­stica y filtro opcional por estado.
 var listar_productos = exports.listar_productos = /*#__PURE__*/function () {
   var _ref19 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee16(req, res) {
     var _normalizarPaginacion2, limit, offset, busqueda, estado, condiciones, params, where, total, _yield$poolBetrost$qu25, _yield$poolBetrost$qu26, rows, _t17;
@@ -1443,7 +1445,7 @@ var crear_catalogo = exports.crear_catalogo = /*#__PURE__*/function () {
           });
         case 3:
           return _context17.abrupt("return", (0, _browser.success)(req, res, 200, {
-            mensaje: "Producto agregado al catálogo"
+            mensaje: "Producto agregado al catÃ¡logo"
           }));
         case 4:
           _context17.prev = 4;
@@ -1453,7 +1455,7 @@ var crear_catalogo = exports.crear_catalogo = /*#__PURE__*/function () {
             _context17.next = 5;
             break;
           }
-          return _context17.abrupt("return", (0, _browser.error)(req, res, 400, "El código ya existe"));
+          return _context17.abrupt("return", (0, _browser.error)(req, res, 400, "El cÃ³digo ya existe"));
         case 5:
           return _context17.abrupt("return", (0, _browser.error)(req, res, 500, "Error creando producto"));
         case 6:
@@ -1497,13 +1499,13 @@ var actualizar_catalogo = exports.actualizar_catalogo = /*#__PURE__*/function ()
           });
         case 4:
           return _context18.abrupt("return", (0, _browser.success)(req, res, 200, {
-            mensaje: "Catálogo actualizado"
+            mensaje: "CatÃ¡logo actualizado"
           }));
         case 5:
           _context18.prev = 5;
           _t19 = _context18["catch"](1);
           console.error(_t19);
-          return _context18.abrupt("return", (0, _browser.error)(req, res, 500, "Error actualizando catálogo"));
+          return _context18.abrupt("return", (0, _browser.error)(req, res, 500, "Error actualizando catÃ¡logo"));
         case 6:
         case "end":
           return _context18.stop();
@@ -1587,7 +1589,7 @@ var inhabilitar_catalogo = exports.inhabilitar_catalogo = /*#__PURE__*/function 
 }();
 
 // ============================================================
-// CONSUMO A LOGÍSTICA (Terminada Completo 25 → Logística 27)
+// CONSUMO A LOGÃSTICA (Terminada Completo 25 â†’ LogÃ­stica 27)
 // ============================================================
 
 var BODEGA_TERMINADA_COMPLETO = 25;
@@ -1604,7 +1606,7 @@ var consultarConsumoLogistica = exports.consultarConsumoLogistica = /*#__PURE__*
             _context20.next = 1;
             break;
           }
-          return _context20.abrupt("return", (0, _browser.error)(req, res, 400, "El código de barras es obligatorio"));
+          return _context20.abrupt("return", (0, _browser.error)(req, res, 400, "El cÃ³digo de barras es obligatorio"));
         case 1:
           barcode = codigo_barras.trim();
           _context20.prev = 2;
@@ -1618,7 +1620,7 @@ var consultarConsumoLogistica = exports.consultarConsumoLogistica = /*#__PURE__*
             _context20.next = 4;
             break;
           }
-          return _context20.abrupt("return", (0, _browser.error)(req, res, 404, "Código de barras no registrado en el catálogo"));
+          return _context20.abrupt("return", (0, _browser.error)(req, res, 404, "CÃ³digo de barras no registrado en el catÃ¡logo"));
         case 4:
           catalogo = rows[0];
           talla = barcode.slice(-2);
@@ -1645,7 +1647,7 @@ var consultarConsumoLogistica = exports.consultarConsumoLogistica = /*#__PURE__*
         case 6:
           _context20.prev = 6;
           _t21 = _context20["catch"](2);
-          console.error("Error consultando consumo logística:", _t21);
+          console.error("Error consultando consumo logÃ­stica:", _t21);
           return _context20.abrupt("return", (0, _browser.error)(req, res, 500, "Error interno del servidor al consultar el producto"));
         case 7:
         case "end":
@@ -1673,7 +1675,7 @@ var ejecutarConsumoLogistica = exports.ejecutarConsumoLogistica = /*#__PURE__*/f
             _context21.next = 1;
             break;
           }
-          return _context21.abrupt("return", (0, _browser.error)(req, res, 400, "Código del producto y cantidad son obligatorios"));
+          return _context21.abrupt("return", (0, _browser.error)(req, res, 400, "CÃ³digo del producto y cantidad son obligatorios"));
         case 1:
           _context21.prev = 1;
           _context21.next = 2;
@@ -1730,12 +1732,12 @@ var ejecutarConsumoLogistica = exports.ejecutarConsumoLogistica = /*#__PURE__*/f
             mensaje: mensaje,
             codigo_producto: codigo_producto,
             cantidad: cantidad
-          }, "CONSUMO A LOGÍSTICA EXITOSO"));
+          }, "CONSUMO A LOGÃSTICA EXITOSO"));
         case 10:
           _context21.prev = 10;
           _t22 = _context21["catch"](1);
-          console.error("Error ejecutando consumo logística:", _t22);
-          return _context21.abrupt("return", (0, _browser.error)(req, res, 500, "Error interno del servidor al consumir a logística"));
+          console.error("Error ejecutando consumo logÃ­stica:", _t22);
+          return _context21.abrupt("return", (0, _browser.error)(req, res, 500, "Error interno del servidor al consumir a logÃ­stica"));
         case 11:
           _context21.prev = 11;
           if (connection) connection.release();
@@ -1751,7 +1753,7 @@ var ejecutarConsumoLogistica = exports.ejecutarConsumoLogistica = /*#__PURE__*/f
   };
 }();
 // ============================================================
-// CONSUMO TERMINADA COMPLETO (Terminada Proceso 6 → Terminada Completo 25)
+// CONSUMO TERMINADA COMPLETO (Terminada Proceso 6 â†’ Terminada Completo 25)
 // ============================================================
 
 var consultarConsumoTerminadaProceso = exports.consultarConsumoTerminadaProceso = /*#__PURE__*/function () {
@@ -1765,7 +1767,7 @@ var consultarConsumoTerminadaProceso = exports.consultarConsumoTerminadaProceso 
             _context22.next = 1;
             break;
           }
-          return _context22.abrupt("return", (0, _browser.error)(req, res, 400, "El código de barras es obligatorio"));
+          return _context22.abrupt("return", (0, _browser.error)(req, res, 400, "El cÃ³digo de barras es obligatorio"));
         case 1:
           barcode = codigo_barras.trim();
           _context22.prev = 2;
@@ -1779,7 +1781,7 @@ var consultarConsumoTerminadaProceso = exports.consultarConsumoTerminadaProceso 
             _context22.next = 4;
             break;
           }
-          return _context22.abrupt("return", (0, _browser.error)(req, res, 404, "Código de barras no registrado en el catálogo"));
+          return _context22.abrupt("return", (0, _browser.error)(req, res, 404, "CÃ³digo de barras no registrado en el catÃ¡logo"));
         case 4:
           catalogo = rows[0];
           talla = barcode.slice(-2);
@@ -1834,7 +1836,7 @@ var ejecutarConsumoTerminadaProceso = exports.ejecutarConsumoTerminadaProceso = 
             _context23.next = 1;
             break;
           }
-          return _context23.abrupt("return", (0, _browser.error)(req, res, 400, "Código del producto y cantidad son obligatorios"));
+          return _context23.abrupt("return", (0, _browser.error)(req, res, 400, "CÃ³digo del producto y cantidad son obligatorios"));
         case 1:
           _context23.prev = 1;
           _context23.next = 2;

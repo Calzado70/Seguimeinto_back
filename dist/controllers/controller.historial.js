@@ -12,6 +12,8 @@ var _mysql = _interopRequireDefault(require("../config/mysql.db"));
 var _browser = require("../messages/browser.js");
 var _paginacion = require("../utils/paginacion.js");
 var _dotenv = require("dotenv");
+/* Gian Carlos ADSO */
+
 (0, _dotenv.config)();
 var consultarHistorial = exports.consultarHistorial = /*#__PURE__*/function () {
   var _ref = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee(req, res) {

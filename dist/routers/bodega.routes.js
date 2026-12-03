@@ -7,6 +7,8 @@ exports["default"] = void 0;
 var _express = require("express");
 var _controller = require("../controllers/controller.bodega");
 var _oauth = require("../middleware/oauth");
+/* Gian Carlos ADSO */
+
 var rutaBodega = (0, _express.Router)();
 
 // rutas de la base de datos betrost

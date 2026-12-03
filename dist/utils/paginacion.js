@@ -11,6 +11,7 @@ exports.normalizarPaginacion = normalizarPaginacion;
 var _regenerator = _interopRequireDefault(require("@babel/runtime/regenerator"));
 var _slicedToArray2 = _interopRequireDefault(require("@babel/runtime/helpers/slicedToArray"));
 var _asyncToGenerator2 = _interopRequireDefault(require("@babel/runtime/helpers/asyncToGenerator"));
+/* Gian Carlos ADSO */
 /* Helpers de paginación para los listados del backend.
  *
  * Se usan placeholders de mysql2 para LIMIT/OFFSET, nunca interpolación
