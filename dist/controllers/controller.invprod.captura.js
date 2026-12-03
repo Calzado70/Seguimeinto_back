@@ -423,7 +423,7 @@ function _guardarLectura() {
         case 2:
           return _context15.abrupt("return", (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref14 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee14(con) {
-              var zona, producto, _yield$con$query5, _yield$con$query6, _yield$con$query6$, previa, _yield$con$query7, _yield$con$query8, _yield$con$query8$, pareja, clave, _yield$con$query9, _yield$con$query0, _yield$con$query0$, total, cambio, _yield$con$query1, _yield$con$query10, _yield$con$query10$, anterior;
+              var zona, producto, _yield$con$query5, _yield$con$query6, _yield$con$query6$, previa, _yield$con$query7, _yield$con$query8, _yield$con$query8$, pareja, clave, _yield$con$query9, _yield$con$query0, _yield$con$query0$, total, cambio, _req$user$id_usuario2, _req$user2, _yield$con$query1, _yield$con$query10, _yield$con$query10$, anterior;
               return _regenerator["default"].wrap(function (_context14) {
                 while (1) switch (_context14.prev = _context14.next) {
                   case 0:
@@ -491,7 +491,7 @@ function _guardarLectura() {
                     anterior = _yield$con$query10$[0];
                     Object.assign(producto, anterior || {});
                     _context14.next = 10;
-                    return con.query("INSERT INTO invprod_lectura\n           (uuid, id_zona, conteo, id_pareja, codigo, sku, referencia, talla, cantidad, id_usuario)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [uuid].concat(clave, [producto.sku, producto.referencia, producto.talla, cambio, req.user.id_usuario]));
+                    return con.query("INSERT INTO invprod_lectura\n           (uuid, id_zona, conteo, id_pareja, codigo, sku, referencia, talla, cantidad, id_usuario)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [uuid].concat(clave, [producto.sku, producto.referencia, producto.talla, cambio, (_req$user$id_usuario2 = (_req$user2 = req.user) === null || _req$user2 === void 0 ? void 0 : _req$user2.id_usuario) !== null && _req$user$id_usuario2 !== void 0 ? _req$user$id_usuario2 : null]));
                   case 10:
                     if (!accion) {
                       _context14.next = 11;
@@ -631,6 +631,7 @@ var exportarConteo = exports.exportarConteo = (0, _comun.ruta)(/*#__PURE__*/func
           _context11.next = 1;
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref11 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee10(con) {
+              var _req$user$id_usuario, _req$user;
               var zona, filas, token, archivo;
               return _regenerator["default"].wrap(function (_context10) {
                 while (1) switch (_context10.prev = _context10.next) {
@@ -653,7 +654,7 @@ var exportarConteo = exports.exportarConteo = (0, _comun.ruta)(/*#__PURE__*/func
                   case 3:
                     archivo = _context10.sent;
                     _context10.next = 4;
-                    return con.query("INSERT INTO invprod_archivo (token, id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)\n       VALUES (?, ?, ?, 0, 'EXPORTADO', ?, ?, ?, ?)", [token, zona.id, "CONTEO_".concat(conteo), (0, _nodeCrypto.createHash)("sha256").update(archivo).digest("hex"), "Conteo_".concat(conteo, ".xlsx"), JSON.stringify(filas), req.user.id_usuario]);
+                    return con.query("INSERT INTO invprod_archivo (token, id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)\n       VALUES (?, ?, ?, 0, 'EXPORTADO', ?, ?, ?, ?)", [token, zona.id, "CONTEO_".concat(conteo), (0, _nodeCrypto.createHash)("sha256").update(archivo).digest("hex"), "Conteo_".concat(conteo, ".xlsx"), JSON.stringify(filas), (_req$user$id_usuario = (_req$user = req.user) === null || _req$user === void 0 ? void 0 : _req$user.id_usuario) !== null && _req$user$id_usuario !== void 0 ? _req$user$id_usuario : null]);
                   case 4:
                     return _context10.abrupt("return", archivo);
                   case 5:

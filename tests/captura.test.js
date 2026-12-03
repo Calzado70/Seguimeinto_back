@@ -7,7 +7,23 @@ before(async () => { s = await iniciar(); b = await crearBase(s, "Captura"); });
 after(() => s?.cerrar());
 
 test("permisos y listas iniciales", async () => {
-  assert.equal((await s.api("GET", "/inventarios", undefined, null)).status, 401);
+  // Contar no pide credenciales; administrar y validar, sí.
+  const z = b.zonas[6].id, p = b.parejas[0].id;
+  const l = { uuid: s.uuid(), id_pareja: p, conteo: 1, codigo: "1020100403234", cantidad: 1 };
+  assert.equal((await s.api("GET", "/inventarios", undefined, null)).status, 200);
+  assert.equal((await s.api("POST", "/zonas/" + z + "/lecturas", l, null)).status, 200);
+  assert.equal((await s.api("PUT", "/zonas/" + z + "/lecturas", { ...l, uuid: s.uuid(), cantidad_total: 2 }, null)).status, 200);
+  assert.equal((await s.api("GET", "/zonas/" + z + "/exportar?conteo=1", undefined, null)).status, 200);
+  for (const [m, r] of [["DELETE", "/zonas/" + z + "/lecturas"], ["POST", "/inventarios"],
+    ["POST", "/inventarios/" + b.inv + "/zonas"], ["PUT", "/inventarios/" + b.inv + "/zonas/" + z],
+    ["DELETE", "/inventarios/" + b.inv + "/parejas/" + p], ["POST", "/zonas/" + z + "/conteos/1"],
+    ["POST", "/zonas/" + z + "/comparar"], ["POST", "/zonas/" + z + "/reconteo"],
+    ["POST", "/zonas/" + z + "/validar-reconteo"]]) {
+    assert.equal((await s.api(m, r, l, null)).status, 401, r);
+  }
+  for (const r of ["validacion", "diferencias.xlsx", "final.xlsx"]) {
+    assert.equal((await s.api("GET", "/zonas/" + z + "/" + r, undefined, null)).status, 401, r);
+  }
   assert.equal((await s.api("POST", "/inventarios", { nombre: "x" }, "operario")).status, 403);
   assert.equal((await s.api("POST", `/inventarios/${b.inv}/zonas`, { nombre: "x" }, "operario")).status, 403);
   assert.equal(b.zonas.length, 8);

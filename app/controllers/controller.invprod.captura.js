@@ -162,7 +162,7 @@ async function guardarLectura(req, calcular, accion) {
         `INSERT INTO invprod_lectura
            (uuid, id_zona, conteo, id_pareja, codigo, sku, referencia, talla, cantidad, id_usuario)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [uuid, ...clave, producto.sku, producto.referencia, producto.talla, cambio, req.user.id_usuario]);
+        [uuid, ...clave, producto.sku, producto.referencia, producto.talla, cambio, req.user?.id_usuario ?? null]);
       if (accion) {
         await registrarAuditoria(con, req, {
           tabla: "invprod_lectura", accion, id_registro: zona.id,
@@ -213,7 +213,7 @@ export const exportarConteo = ruta(async (req, res) => {
       `INSERT INTO invprod_archivo (token, id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)
        VALUES (?, ?, ?, 0, 'EXPORTADO', ?, ?, ?, ?)`,
       [token, zona.id, `CONTEO_${conteo}`, createHash("sha256").update(archivo).digest("hex"),
-        `Conteo_${conteo}.xlsx`, JSON.stringify(filas), req.user.id_usuario]);
+        `Conteo_${conteo}.xlsx`, JSON.stringify(filas), req.user?.id_usuario ?? null]);
     return archivo;
   });
   res.type(MIME_XLSX).send(buffer);
