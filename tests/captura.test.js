@@ -1,0 +1,78 @@
+/* Gian Carlos ADSO */
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { iniciar, crearBase } from "./servidor.js";
+let s, b;
+before(async () => { s = await iniciar(); b = await crearBase(s, "Captura"); });
+after(() => s?.cerrar());
+
+test("permisos y listas iniciales", async () => {
+  assert.equal((await s.api("GET", "/inventarios", undefined, null)).status, 401);
+  assert.equal((await s.api("POST", "/inventarios", { nombre: "x" }, "operario")).status, 403);
+  assert.equal((await s.api("POST", `/inventarios/${b.inv}/zonas`, { nombre: "x" }, "operario")).status, 403);
+  assert.equal(b.zonas.length, 8);
+  assert.equal(b.parejas.length, 12);
+  assert.equal((await s.api("POST", "/inventarios", { nombre: "Captura" })).status, 409);
+});
+
+test("conteo 3, zona ajena y cantidad inválida se rechazan", async () => {
+  const z = b.zonas[0].id;
+  assert.equal((await b.leer(z, 3, "1020100403234", 1)).status, 400);
+  assert.equal((await b.leer(999999, 1, "1020100403234", 1)).status, 404);
+  assert.equal((await b.leer(z, 1, "1020100403234", 0)).status, 400);
+  assert.equal((await b.leer(z, 1, "1020100403234", 1.3)).status, 400);
+  const otra = await crearBase(s, "Otro");
+  assert.equal((await b.leer(z, 1, "1020100403234", 1, otra.parejas[0].id)).status, 404);
+  assert.equal((await s.api("PUT", `/inventarios/${b.inv}/zonas/${otra.zonas[0].id}`, { nombre: "q" })).status, 404);
+});
+
+test("mismo uuid suma una vez; editar y borrar dejan historia", async () => {
+  const z = b.zonas[1].id, id = s.uuid();
+  const r = await b.leer(z, 1, "1020100403234", 5, b.parejas[0].id, id);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.sku, "101");
+  assert.equal(r.body.talla, "34");
+  await b.leer(z, 1, "1020100403234", 5, b.parejas[0].id, id);
+  const ver = async () => (await s.api("GET", `/zonas/${z}/lecturas?conteo=1&id_pareja=${b.parejas[0].id}`)).body;
+  assert.equal(Number((await ver())[0].cantidad), 5);
+  const cuerpo = { id_pareja: b.parejas[0].id, conteo: 1, codigo: "1020100403234" };
+  assert.equal((await s.api("PUT", `/zonas/${z}/lecturas`, { ...cuerpo, uuid: s.uuid(), cantidad_total: 2.5 }, "operario")).status, 200);
+  assert.equal(Number((await ver())[0].cantidad), 2.5);
+  assert.equal((await s.api("DELETE", `/zonas/${z}/lecturas`, { ...cuerpo, uuid: s.uuid() }, "operario")).status, 403);
+  assert.equal((await s.api("DELETE", `/zonas/${z}/lecturas`, { ...cuerpo, uuid: s.uuid() })).status, 200);
+  assert.equal((await ver()).length, 0);
+  const [[{ n }]] = await s.pool.query("SELECT COUNT(*) n FROM invprod_lectura WHERE id_zona=?", [z]);
+  assert.equal(n, 3);
+});
+
+test("dos envíos simultáneos con el mismo uuid suman una vez", async () => {
+  const z = b.zonas[5].id, id = s.uuid();
+  const rs = await Promise.all([1, 2, 3].map(() => b.leer(z, 1, "1020100403234", 1, b.parejas[0].id, id)));
+  assert.deepEqual(rs.map((r) => r.status), [200, 200, 200]);
+});
+
+test("código con letras y desconocido se conserva con aviso", async () => {
+  const z = b.zonas[2].id;
+  const r = await b.leer(z, 2, "ce004807233", 1);
+  assert.equal(r.body.codigo, "CE004807233");
+  assert.equal(r.body.sku, "903CE");
+  const r2 = await b.leer(z, 2, "ZZ00AB", 1);
+  assert.equal(r2.body.sku, "N/A");
+  assert.ok(r2.body.advertencias.length >= 2);
+});
+
+test("zona y pareja con lecturas no se borran", async () => {
+  assert.equal((await s.api("DELETE", `/inventarios/${b.inv}/zonas/${b.zonas[2].id}`)).status, 409);
+  assert.equal((await s.api("DELETE", `/inventarios/${b.inv}/parejas/${b.parejas[0].id}`)).status, 409);
+  assert.equal((await s.api("DELETE", `/inventarios/${b.inv}/zonas/${b.zonas[7].id}`)).status, 200);
+});
+
+test("después de comparar no se puede escanear", async () => {
+  const z = b.zonas[3].id;
+  await s.pool.query("UPDATE invprod_zona SET estado='Con diferencias' WHERE id=?", [z]);
+  assert.equal((await b.leer(z, 1, "1020100403234", 1)).status, 409);
+  const cuerpo = { uuid: s.uuid(), id_pareja: b.parejas[0].id, conteo: 1, codigo: "1020100403234", cantidad_total: 1 };
+  assert.equal((await s.api("PUT", `/zonas/${z}/lecturas`, cuerpo)).status, 409);
+  assert.equal((await s.api("DELETE", `/zonas/${z}/lecturas`, cuerpo)).status, 409);
+  assert.equal((await s.api("GET", `/zonas/${z}/lecturas?conteo=1&id_pareja=${b.parejas[0].id}`)).status, 200);
+});

@@ -1,0 +1,134 @@
+/* Gian Carlos ADSO */
+import { randomUUID } from "node:crypto";
+import ExcelJS from "exceljs";
+import { normalizarCantidad } from "./reglas.js";
+
+const COLUMNAS = {
+  CONTEO: ["Pareja", "Conteo", "Zona", "sku", "Referencia", "Codigo", "Talla", "Cantidad", "Fecha"],
+  RECONTEO: ["Código de barras", "SKU", "Talla", "Diferencia", "Cantidad"],
+  FINAL: ["Código de barras", "SKU", "Talla", "Cantidad final validada"],
+};
+const TEXTO = new Set(["Pareja", "Conteo", "Zona", "sku", "SKU", "Referencia", "Codigo", "Código de barras", "Talla", "Fecha"]);
+
+function hojaNueva(nombre, columnas) {
+  const libro = new ExcelJS.Workbook();
+  const hoja = libro.addWorksheet(nombre);
+  hoja.columns = columnas.map((c) => ({ header: c, key: c, width: Math.max(14, c.length + 4) }));
+  hoja.getRow(1).font = { bold: true };
+  hoja.views = [{ state: "frozen", ySplit: 1 }];
+  return { libro, hoja };
+}
+
+function llenar(hoja, columnas, filas) {
+  for (const valores of filas) {
+    const fila = hoja.addRow(valores);
+    columnas.forEach((c, i) => {
+      if (TEXTO.has(c)) fila.getCell(i + 1).numFmt = "@"; // Excel no quita ceros
+    });
+  }
+}
+
+function marcar(libro, token) {
+  const meta = libro.addWorksheet("_meta", { state: "veryHidden" });
+  meta.getCell("A1").value = token;
+}
+
+const aBuffer = async (libro) => Buffer.from(await libro.xlsx.writeBuffer());
+
+export async function crearConteo({ token, filas }) {
+  const { libro, hoja } = hojaNueva("Inventario", COLUMNAS.CONTEO);
+  llenar(hoja, COLUMNAS.CONTEO, filas.map((f) => [
+    f.pareja, `Conteo ${f.conteo}`, f.zona, f.sku, f.referencia, f.codigo, f.talla, f.cantidad, f.fecha,
+  ]));
+  marcar(libro, token);
+  return aBuffer(libro);
+}
+
+export async function crearDiferencias({ token, filas }) {
+  const { libro, hoja } = hojaNueva("Reconteo", COLUMNAS.RECONTEO);
+  llenar(hoja, COLUMNAS.RECONTEO, filas.map((f) => [f.codigo, f.sku, f.talla, f.diferencia, null]));
+  for (let i = 2; i <= hoja.rowCount; i++) {
+    const celda = hoja.getRow(i).getCell(5);
+    celda.protection = { locked: false };
+    celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF9C4" } };
+  }
+  // Clave aleatoria que nadie conoce: evita cambios por error.
+  // La defensa real es que el servidor compara con lo que guardó.
+  await hoja.protect(randomUUID(), { selectLockedCells: true, selectUnlockedCells: true, spinCount: 1000 });
+  marcar(libro, token);
+  return aBuffer(libro);
+}
+
+export async function crearFinal(filas) {
+  const { libro, hoja } = hojaNueva("Inventario OK", COLUMNAS.FINAL);
+  llenar(hoja, COLUMNAS.FINAL, filas.map((f) => [f.codigo, f.sku, f.talla, f.final]));
+  return aBuffer(libro);
+}
+
+function texto(celda, donde) {
+  const v = celda.value;
+  if (v === null || v === undefined) return "";
+  if (typeof v === "string") return v.trim();
+  if (v.richText) return v.richText.map((t) => t.text).join("").trim();
+  throw new Error(`${donde}: debe ser texto. Excel lo cambió; descarga el archivo otra vez.`);
+}
+
+function numero(celda, donde) {
+  const v = celda.value;
+  if (v !== null && typeof v === "object" && !v.richText) {
+    throw new Error(`${donde}: escribe solo un número, sin fórmulas.`);
+  }
+  try {
+    return normalizarCantidad(v?.richText ? texto(celda, donde) : v);
+  } catch (e) {
+    throw new Error(`${donde}: ${e.message}`);
+  }
+}
+
+/** Lee un Excel del sistema. Lanza Error con un mensaje claro. */
+export async function leer(buffer, tipo) {
+  const libro = new ExcelJS.Workbook();
+  try {
+    await libro.xlsx.load(buffer);
+  } catch {
+    throw new Error("El archivo está dañado o no es un Excel .xlsx.");
+  }
+  const meta = libro.getWorksheet("_meta");
+  const token = meta ? String(meta.getCell("A1").value ?? "") : "";
+  if (!token) {
+    throw new Error("El archivo no fue generado por Inventario Producción.");
+  }
+  const hoja = libro.worksheets.find((h) => h.name !== "_meta");
+  const columnas = COLUMNAS[tipo];
+  if (!hoja) throw new Error("El archivo no tiene datos.");
+  columnas.forEach((c, i) => {
+    let titulo = "";
+    try { titulo = texto(hoja.getRow(1).getCell(i + 1), "Título"); } catch { /* no coincide */ }
+    if (titulo !== c) {
+      throw new Error(`Falta la columna "${c}". Carga el archivo que corresponde a este paso.`);
+    }
+  });
+
+  const filas = [];
+  for (let i = 2; i <= hoja.rowCount; i++) {
+    const fila = hoja.getRow(i);
+    const vacia = columnas.every((_, j) => {
+      const v = fila.getCell(j + 1).value;
+      return v === null || v === undefined || v === "";
+    });
+    if (vacia) continue;
+    const t = (j) => texto(fila.getCell(j), `Fila ${i}, ${columnas[j - 1]}`);
+    const n = (j) => numero(fila.getCell(j), `Fila ${i}, ${columnas[j - 1]}`);
+    if (tipo === "CONTEO") {
+      filas.push({
+        pareja: t(1), conteo: Number(t(2).replace("Conteo ", "")), zona: t(3), sku: t(4),
+        referencia: t(5), codigo: t(6), talla: t(7), cantidad: n(8), fecha: t(9),
+      });
+    } else {
+      const d = fila.getCell(4).value;
+      if (typeof d !== "number") throw new Error(`Fila ${i}, Diferencia: fue modificada.`);
+      filas.push({ codigo: t(1), sku: t(2), talla: t(3), diferencia: d, cantidad: n(5) });
+    }
+  }
+  return { token, filas };
+}

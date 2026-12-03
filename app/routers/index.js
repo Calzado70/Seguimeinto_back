@@ -8,6 +8,7 @@ import rutaHistorial from "./historial.routes.js";
 import rutaCatalogo from "./catalogo.routes.js";
 import rutaCaracteristica from "./regcaracteristica.routes.js";
 import rutaImportacion from "./importacion.routes.js";
+import rutaInvprod from "./invprod.routes.js";
 
 const ruta = Router();
 
@@ -19,6 +20,7 @@ ruta.use("/hist", rutaHistorial);
 ruta.use("/catalogo", rutaCatalogo);
 ruta.use("/caracter", rutaCaracteristica);
 ruta.use("/import", rutaImportacion);
+ruta.use("/invprod", rutaInvprod);
 
 
 ruta.use("/", (req, res) => {res.json({"respuesta": messageBrowse.principal})});
