@@ -127,3 +127,41 @@ test("no admin no entra y el stock no cambió", async () => {
   assert.equal((await s.api("GET", `/zonas/${b.zonas[0].id}/validacion`, undefined, "operario")).status, 403);
   assert.equal(await sumas(), antes);
 });
+
+test("revisión: zona con un conteo vacío o ambos vacíos se puede terminar", async () => {
+  const c = await crearBase(s, "Vacios");
+  const z = c.zonas[0].id, z2 = c.zonas[1].id;
+  await c.leer(z, 1, A, 1);
+  await cargar(z, 1, await exp(z, 1));
+  assert.equal((await cargar(z, 2, await exp(z, 2))).status, 200);
+  await post(z, "comparar");
+  assert.equal((await ver(z)).diferencias[0].causa, "SOLO_CONTEO_1");
+  for (const n of [1, 2]) await cargar(z2, n, await exp(z2, n));
+  await post(z2, "comparar");
+  assert.equal((await ver(z2)).estado, "Validado correctamente");
+});
+
+test("revisión: espacio final en el catálogo no bloquea la zona", async () => {
+  const c = await crearBase(s, "Espacios");
+  await s.pool.query("UPDATE catalogo_productos SET referencia='CO0495240C ', sku='101 ' WHERE codigo_barras=?", [A]);
+  const z = c.zonas[0].id;
+  for (const n of [1, 2]) await c.leer(z, n, A, n);
+  for (const n of [1, 2]) assert.equal((await cargar(z, n, await exp(z, n))).status, 200);
+  await post(z, "comparar");
+  assert.equal((await post(z, "reconteo", await difs(z))).status, 200);
+});
+
+test("revisión: otro reconteo no reemplaza al anterior sin confirmar", async () => {
+  const c = await crearBase(s, "Reemplazo");
+  const z = c.zonas[0].id;
+  for (const n of [1, 2]) await c.leer(z, n, B, n);
+  for (const n of [1, 2]) await cargar(z, n, await exp(z, n));
+  await post(z, "comparar");
+  const d = await difs(z);
+  assert.equal((await post(z, "reconteo", await poner(d, { [B]: 1 }))).status, 200);
+  const otro = await poner(d, { [B]: 2 });
+  const r = await post(z, "reconteo", otro);
+  assert.equal(r.status, 409);
+  assert.match(r.message, /Ya hay un reconteo/);
+  assert.equal((await post(z, "reconteo?reemplazar=1", otro)).status, 200);
+});

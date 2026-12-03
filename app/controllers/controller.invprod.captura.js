@@ -115,12 +115,14 @@ async function datosProducto(con, codigo) {
     "SELECT sku, referencia FROM catalogo_productos WHERE codigo_barras = ? AND estado = 'ACTIVO' LIMIT 1", [codigo]);
   const [[extra]] = cat ? [[null]] : await con.query(
     "SELECT sku FROM sku_productos WHERE codigo = ? LIMIT 1", [codigo]);
-  const sku = cat?.sku || (extra?.sku && extra.sku !== "NA" ? extra.sku : "N/A");
+  // El catálogo tiene valores con espacios al final.
+  const encontrado = String(cat?.sku || extra?.sku || "").trim();
+  const sku = encontrado && encontrado !== "NA" ? encontrado : "N/A";
   const talla = codigo.slice(-2);
   const advertencias = [];
   if (sku === "N/A") advertencias.push("El código no tiene SKU registrado.");
   if (!/^\d{2}$/.test(talla)) advertencias.push(`La talla "${talla}" no es un número.`);
-  return { sku, referencia: cat?.referencia || "N/A", talla, advertencias };
+  return { sku, referencia: String(cat?.referencia || "").trim() || "N/A", talla, advertencias };
 }
 
 /** `calcular(actual)` devuelve cuánto sumar a la cantidad que ya hay. */
@@ -204,7 +206,7 @@ export const exportarConteo = ruta(async (req, res) => {
   const buffer = await transaccion(poolBetrost, async (con) => {
     const zona = await zonaBloqueada(con, req.params.id);
     const filas = await filasConteo(con, zona.id, conteo);
-    if (!filas.length) throw new ErrorDatos(409, "No hay productos para exportar en este conteo.");
+    // Vacío es válido: la pareja contó y no encontró nada.
     const token = randomUUID();
     const archivo = await crearConteo({ token, filas });
     await con.query(

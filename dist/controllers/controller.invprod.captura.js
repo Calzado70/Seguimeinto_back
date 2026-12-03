@@ -348,7 +348,7 @@ function datosProducto(_x15, _x16) {
 /** `calcular(actual)` devuelve cuánto sumar a la cantidad que ya hay. */
 function _datosProducto() {
   _datosProducto = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee13(con, codigo) {
-    var _yield$con$query3, _yield$con$query4, _yield$con$query4$, cat, _ref12, _ref13, _ref13$, extra, sku, talla, advertencias, _t0;
+    var _yield$con$query3, _yield$con$query4, _yield$con$query4$, cat, _ref12, _ref13, _ref13$, extra, encontrado, sku, talla, advertencias, _t0;
     return _regenerator["default"].wrap(function (_context13) {
       while (1) switch (_context13.prev = _context13.next) {
         case 0:
@@ -376,14 +376,16 @@ function _datosProducto() {
           _ref13 = (0, _slicedToArray2["default"])(_ref12, 1);
           _ref13$ = (0, _slicedToArray2["default"])(_ref13[0], 1);
           extra = _ref13$[0];
-          sku = (cat === null || cat === void 0 ? void 0 : cat.sku) || (extra !== null && extra !== void 0 && extra.sku && extra.sku !== "NA" ? extra.sku : "N/A");
+          // El catálogo tiene valores con espacios al final.
+          encontrado = String((cat === null || cat === void 0 ? void 0 : cat.sku) || (extra === null || extra === void 0 ? void 0 : extra.sku) || "").trim();
+          sku = encontrado && encontrado !== "NA" ? encontrado : "N/A";
           talla = codigo.slice(-2);
           advertencias = [];
           if (sku === "N/A") advertencias.push("El código no tiene SKU registrado.");
           if (!/^\d{2}$/.test(talla)) advertencias.push("La talla \"".concat(talla, "\" no es un n\xFAmero."));
           return _context13.abrupt("return", {
             sku: sku,
-            referencia: (cat === null || cat === void 0 ? void 0 : cat.referencia) || "N/A",
+            referencia: String((cat === null || cat === void 0 ? void 0 : cat.referencia) || "").trim() || "N/A",
             talla: talla,
             advertencias: advertencias
           });
@@ -641,25 +643,20 @@ var exportarConteo = exports.exportarConteo = (0, _comun.ruta)(/*#__PURE__*/func
                     return (0, _comun.filasConteo)(con, zona.id, conteo);
                   case 2:
                     filas = _context10.sent;
-                    if (filas.length) {
-                      _context10.next = 3;
-                      break;
-                    }
-                    throw new _comun.ErrorDatos(409, "No hay productos para exportar en este conteo.");
-                  case 3:
+                    // Vacío es válido: la pareja contó y no encontró nada.
                     token = (0, _nodeCrypto.randomUUID)();
-                    _context10.next = 4;
+                    _context10.next = 3;
                     return (0, _excel.crearConteo)({
                       token: token,
                       filas: filas
                     });
-                  case 4:
+                  case 3:
                     archivo = _context10.sent;
-                    _context10.next = 5;
+                    _context10.next = 4;
                     return con.query("INSERT INTO invprod_archivo (token, id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)\n       VALUES (?, ?, ?, 0, 'EXPORTADO', ?, ?, ?, ?)", [token, zona.id, "CONTEO_".concat(conteo), (0, _nodeCrypto.createHash)("sha256").update(archivo).digest("hex"), "Conteo_".concat(conteo, ".xlsx"), JSON.stringify(filas), req.user.id_usuario]);
-                  case 5:
+                  case 4:
                     return _context10.abrupt("return", archivo);
-                  case 6:
+                  case 5:
                   case "end":
                     return _context10.stop();
                 }

@@ -12,7 +12,7 @@ const sha = (b) => createHash("sha256").update(b).digest("hex");
 
 // El orden de las filas no importa; el contenido sí.
 const huella = (filas, campos) =>
-  JSON.stringify(filas.map((f) => campos.map((c) => f[c])).map((f) => JSON.stringify(f)).sort());
+  JSON.stringify(filas.map((f) => campos.map((c) => (typeof f[c] === "string" ? f[c].trim() : f[c]))).map((f) => JSON.stringify(f)).sort());
 const CAMPOS_CONTEO = ["pareja", "conteo", "zona", "sku", "referencia", "codigo", "talla", "cantidad", "fecha"];
 const CAMPOS_DIF = ["codigo", "sku", "talla", "diferencia"];
 
@@ -193,6 +193,9 @@ export const cargarReconteo = ruta(async (req, res) => {
     }
     // Se puede corregir y volver a cargar; lo que no se admite es el mismo archivo.
     await sinRepetir(con, zona, hash, 0);
+    if (req.query.reemplazar !== "1" && (await ultimoCargado(con, zona.id, "RECONTEO", zona.ronda))) {
+      throw new ErrorDatos(409, "Ya hay un reconteo cargado en esta ronda.");
+    }
     await guardarCarga(con, req, zona, { origen, tipo: "RECONTEO", hash, filas });
   });
   success(req, res, 200, { productos: filas.length });

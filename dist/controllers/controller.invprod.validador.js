@@ -28,7 +28,7 @@ var sha = function sha(b) {
 var huella = function huella(filas, campos) {
   return JSON.stringify(filas.map(function (f) {
     return campos.map(function (c) {
-      return f[c];
+      return typeof f[c] === "string" ? f[c].trim() : f[c];
     });
   }).map(function (f) {
     return JSON.stringify(f);
@@ -41,7 +41,7 @@ function leerSubida(_x, _x2) {
 }
 function _leerSubida() {
   _leerSubida = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee12(req, tipo) {
-    var _t2, _t3, _t4, _t5;
+    var _t3, _t4, _t5, _t6;
     return _regenerator["default"].wrap(function (_context12) {
       while (1) switch (_context12.prev = _context12.next) {
         case 0:
@@ -52,19 +52,19 @@ function _leerSubida() {
           throw new _comun.ErrorDatos(400, "Selecciona un archivo Excel (.xlsx).");
         case 1:
           _context12.prev = 1;
-          _t2 = _objectSpread;
           _t3 = _objectSpread;
-          _t4 = {};
+          _t4 = _objectSpread;
+          _t5 = {};
           _context12.next = 2;
           return (0, _excel.leer)(req.body, tipo);
         case 2:
-          return _context12.abrupt("return", _t2(_t3(_t4, _context12.sent), {}, {
+          return _context12.abrupt("return", _t3(_t4(_t5, _context12.sent), {}, {
             hash: sha(req.body)
           }));
         case 3:
           _context12.prev = 3;
-          _t5 = _context12["catch"](1);
-          throw new _comun.ErrorDatos(400, _t5.message);
+          _t6 = _context12["catch"](1);
+          throw new _comun.ErrorDatos(400, _t6.message);
         case 4:
         case "end":
           return _context12.stop();
@@ -646,7 +646,7 @@ var cargarReconteo = exports.cargarReconteo = (0, _comun.ruta)(/*#__PURE__*/func
           _context9.next = 2;
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref1 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee8(con) {
-              var zona, origen;
+              var zona, origen, _t2;
               return _regenerator["default"].wrap(function (_context8) {
                 while (1) switch (_context8.prev = _context8.next) {
                   case 0:
@@ -673,14 +673,30 @@ var cargarReconteo = exports.cargarReconteo = (0, _comun.ruta)(/*#__PURE__*/func
                     _context8.next = 5;
                     return sinRepetir(con, zona, hash, 0);
                   case 5:
+                    _t2 = req.query.reemplazar !== "1";
+                    if (!_t2) {
+                      _context8.next = 7;
+                      break;
+                    }
                     _context8.next = 6;
+                    return ultimoCargado(con, zona.id, "RECONTEO", zona.ronda);
+                  case 6:
+                    _t2 = _context8.sent;
+                  case 7:
+                    if (!_t2) {
+                      _context8.next = 8;
+                      break;
+                    }
+                    throw new _comun.ErrorDatos(409, "Ya hay un reconteo cargado en esta ronda.");
+                  case 8:
+                    _context8.next = 9;
                     return guardarCarga(con, req, zona, {
                       origen: origen,
                       tipo: "RECONTEO",
                       hash: hash,
                       filas: filas
                     });
-                  case 6:
+                  case 9:
                   case "end":
                     return _context8.stop();
                 }
