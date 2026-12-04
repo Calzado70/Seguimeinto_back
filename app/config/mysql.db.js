@@ -1,4 +1,4 @@
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 import { createPool } from "mysql2/promise";
 import { config } from "dotenv";
 config();

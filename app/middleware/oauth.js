@@ -1,4 +1,4 @@
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 import jwt from "jsonwebtoken";
 import { config } from "dotenv";
 import { error } from "../messages/browser";

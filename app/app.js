@@ -1,4 +1,4 @@
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 import express from "express";
 import {config} from "dotenv";
 import cors from "cors";

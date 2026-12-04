@@ -1,4 +1,4 @@
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 import { Router } from "express";
 import { actualizarCaracteristica, 
     agregar_producto_sesion, 

@@ -1,4 +1,4 @@
--- Gian Carlos ADSO
+-- Tu nueva firma
 -- phpMyAdmin SQL Dump
 -- version 5.2.1
 -- https://www.phpmyadmin.net/

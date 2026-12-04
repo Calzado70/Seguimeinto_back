@@ -1,4 +1,4 @@
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 export const messageBrowse = {
     principal: "Bienvenido",
     home: "Hola home",

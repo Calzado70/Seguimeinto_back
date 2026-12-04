@@ -1,4 +1,4 @@
--- Gian Carlos ADSO
+-- Tu nueva firma
 -- Tabla de características para productos Terminada
 CREATE TABLE IF NOT EXISTS `caracteristicas` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,

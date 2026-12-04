@@ -1,4 +1,4 @@
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 import poolBetrost from "../config/mysql.db";
 import bcrypt, {hash} from "bcrypt";
 import {success, error} from "../messages/browser";

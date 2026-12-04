@@ -1,4 +1,4 @@
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 import { Router } from 'express';
 import { asignarBodegaUsuario, bodegasPorUsuario, crear, eliminar, eliminarPermisoBodega, modificar,mostrar } from '../controllers/controller.bodega';
 import { verifyToken, verifyAdministrador } from '../middleware/oauth';

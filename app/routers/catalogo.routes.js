@@ -1,4 +1,4 @@
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 import { Router } from "express";
 import { activar_catalogo, 
     listar_catalogo, 

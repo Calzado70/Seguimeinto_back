@@ -1,4 +1,4 @@
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 /* Helpers de paginación para los listados del backend.
  *
  * Se usan placeholders de mysql2 para LIMIT/OFFSET, nunca interpolación

@@ -1,4 +1,4 @@
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 import { rateLimit } from "express-rate-limit";
 
 // Clave numérica desde .env para poder ajustar sin tocar código.

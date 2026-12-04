@@ -1,4 +1,4 @@
--- Gian Carlos ADSO
+-- Tu nueva firma
 -- Migracion: agregar descripcion a sku_productos y cargar desde Excel V2
 -- Fuente: BASE DE DATOS STICKRES CODIGO DE BARRAS_V2.xlsx
 -- Generado: 2026-11-26

@@ -1,4 +1,4 @@
--- Gian Carlos ADSO
+-- Tu nueva firma
 -- =====================================================================
 -- fase_decimal_transferencias.sql
 -- Convierte las cantidades de inventario a DECIMAL(10,1) para permitir
