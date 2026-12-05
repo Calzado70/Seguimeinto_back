@@ -43,19 +43,19 @@ export async function zonaBloqueada(con, id) {
   return zona;
 }
 
-/** Totales actuales por pareja y código de un conteo. */
+/** Totales actuales por pareja, código y SKU de un conteo. */
 export async function filasConteo(con, idZona, conteo) {
   const [filas] = await con.query(
-    `SELECT p.nombre AS pareja, z.nombre AS zona, l.conteo, MAX(l.sku) AS sku,
+    `SELECT p.nombre AS pareja, z.nombre AS zona, l.conteo, l.sku,
             MAX(l.referencia) AS referencia, l.codigo, MAX(l.talla) AS talla,
             SUM(l.cantidad) AS cantidad, DATE_FORMAT(MAX(l.fecha), '%Y-%m-%d') AS fecha
      FROM invprod_lectura l
      JOIN invprod_pareja p ON p.id = l.id_pareja
      JOIN invprod_zona z ON z.id = l.id_zona
      WHERE l.id_zona = ? AND l.conteo = ?
-     GROUP BY l.id_pareja, p.nombre, z.nombre, l.conteo, l.codigo
+     GROUP BY l.id_pareja, p.nombre, z.nombre, l.conteo, l.codigo, l.sku
      HAVING SUM(l.cantidad) > 0
-     ORDER BY p.nombre, l.codigo`,
+     ORDER BY p.nombre, l.codigo, l.sku`,
     [idZona, conteo],
   );
   return filas.map((f) => ({ ...f, cantidad: Number(f.cantidad) }));

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  normalizarCodigo, normalizarCantidad, agrupar, comparar, resolver,
+  normalizarCodigo, normalizarCantidad, agrupar, comparar, resolver, clave,
 } from "../app/invprod/reglas.js";
 
 const f = (codigo, cantidad, extra = {}) => ({
@@ -25,7 +25,7 @@ test("cantidad: vacío no es cero y solo múltiplos de 0,5", () => {
 
 test("parejas suman y repetido en la misma pareja es error", () => {
   const ok = agrupar([f("A", 3), f("A", 2, { pareja: "Pareja 2" })]);
-  assert.equal(ok.productos.get("A").cantidad, 5);
+  assert.equal(ok.productos.get(clave({ codigo: "A", sku: "S" })).cantidad, 5);
   assert.equal(ok.errores.length, 0);
   assert.equal(agrupar([f("A", 3), f("A", 2)]).errores.length, 1);
 });
@@ -49,14 +49,18 @@ test("decimales de varias parejas no generan diferencias falsas", () => {
   assert.equal(r.diferencias.length, 0);
 });
 
-test("talla o SKU distinto bloquea", () => {
+test("talla distinta bloquea; SKU distinto es otro producto", () => {
   assert.equal(comparar([f("A", 1)], [f("A", 1, { talla: "39" })]).errores.length, 1);
-  assert.equal(comparar([f("A", 1)], [f("A", 1, { sku: "Z" })]).errores.length, 1);
+  const r = comparar([f("A", 1)], [f("A", 1, { sku: "Z" })]);
+  assert.equal(r.errores.length, 0);
+  assert.deepEqual(r.diferencias.map((x) => [x.sku, x.causa]), [["S", "SOLO_CONTEO_1"], ["Z", "SOLO_CONTEO_2"]]);
+  // En una misma pareja, mismo código con dos SKU no es repetido.
+  assert.equal(agrupar([f("A", 1), f("A", 2, { sku: "Z" })]).errores.length, 0);
 });
 
 test("resolver aplica la regla aprobada", () => {
   const d = comparar([f("A", 5)], [f("A", 3)]).diferencias;
-  const rec = (n) => new Map([["A", n]]);
+  const rec = (n) => new Map([[clave({ codigo: "A", sku: "S" }), n]]);
   assert.equal(resolver(d, rec(3), new Map()).resueltas[0].final, 3);
   assert.equal(resolver(d, rec(5), new Map()).resueltas[0].final, 5);
   assert.equal(resolver(d, rec(4), new Map()).pendientes.length, 1);

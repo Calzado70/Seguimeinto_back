@@ -39,9 +39,14 @@ test("rechazos con mensaje claro", async () => {
   await assert.rejects(leer(Buffer.from(await l.xlsx.writeBuffer()), "CONTEO"), /debe ser texto/);
   l.worksheets[0].getCell("F1").value = "Otra";
   await assert.rejects(leer(Buffer.from(await l.xlsx.writeBuffer()), "CONTEO"), /Falta la columna "Codigo"/);
-  l.removeWorksheet("_meta");
-  await assert.rejects(leer(Buffer.from(await l.xlsx.writeBuffer()), "CONTEO"), /no fue generado/);
+  // Un conteo sin marca (Inventario Inicial) se lee; el validador decide.
+  const sinMarca = await abrir(await crearConteo({ token: "T", filas: [fila] }));
+  sinMarca.removeWorksheet(sinMarca.getWorksheet("_meta").id);
+  assert.equal((await leer(Buffer.from(await sinMarca.xlsx.writeBuffer()), "CONTEO")).token, "");
   const d = await abrir(await crearDiferencias({ token: "T", filas: [dif] }));
+  const dSinMarca = await abrir(await crearDiferencias({ token: "T", filas: [dif] }));
+  dSinMarca.removeWorksheet(dSinMarca.getWorksheet("_meta").id);
+  await assert.rejects(leer(Buffer.from(await dSinMarca.xlsx.writeBuffer()), "RECONTEO"), /no fue generado/);
   d.worksheets[0].getCell("E2").value = { formula: "1+1", result: 2 };
   await assert.rejects(leer(Buffer.from(await d.xlsx.writeBuffer()), "RECONTEO"), /sin fórmulas/);
 });

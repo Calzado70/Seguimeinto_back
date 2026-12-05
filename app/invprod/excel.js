@@ -73,6 +73,17 @@ function texto(celda, donde) {
   throw new Error(`${donde}: debe ser texto. Excel lo cambió; descarga el archivo otra vez.`);
 }
 
+/**
+ * Para Excel sin marca (Inventario Inicial): si alguien lo abrió y guardó en
+ * Excel, los códigos y tallas quedan como números y la fecha como fecha.
+ */
+function textoFlexible(celda, donde) {
+  const v = celda.value;
+  if (typeof v === "number" && Number.isFinite(v)) return Number.isInteger(v) ? v.toFixed(0) : String(v);
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  return texto(celda, donde);
+}
+
 function numero(celda, donde) {
   const v = celda.value;
   if (v !== null && typeof v === "object" && !v.richText) {
@@ -85,7 +96,10 @@ function numero(celda, donde) {
   }
 }
 
-/** Lee un Excel del sistema. Lanza Error con un mensaje claro. */
+/**
+ * Lee un Excel del sistema. Lanza Error con un mensaje claro.
+ * En CONTEO, `token` vacío significa que no trae la marca de Producción.
+ */
 export async function leer(buffer, tipo) {
   const libro = new ExcelJS.Workbook();
   try {
@@ -95,7 +109,8 @@ export async function leer(buffer, tipo) {
   }
   const meta = libro.getWorksheet("_meta");
   const token = meta ? String(meta.getCell("A1").value ?? "") : "";
-  if (!token) {
+  // Un conteo sin marca puede venir de Inventario Inicial: lo decide quien llama.
+  if (!token && tipo !== "CONTEO") {
     throw new Error("El archivo no fue generado por Inventario Producción.");
   }
   const hoja = libro.worksheets.find((h) => h.name !== "_meta");
@@ -117,7 +132,7 @@ export async function leer(buffer, tipo) {
       return v === null || v === undefined || v === "";
     });
     if (vacia) continue;
-    const t = (j) => texto(fila.getCell(j), `Fila ${i}, ${columnas[j - 1]}`);
+    const t = (j) => (token ? texto : textoFlexible)(fila.getCell(j), `Fila ${i}, ${columnas[j - 1]}`);
     const n = (j) => numero(fila.getCell(j), `Fila ${i}, ${columnas[j - 1]}`);
     if (tipo === "CONTEO") {
       filas.push({

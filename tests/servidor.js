@@ -68,10 +68,14 @@ export async function iniciar() {
 /** Crea inventario y devuelve ids útiles. */
 export async function crearBase(s, nombre) {
   const inv = (await s.api("POST", "/inventarios", { nombre })).body.id;
-  const zonas = (await s.api("GET", `/inventarios/${inv}/zonas`)).body;
+  // Nace con las 4 TERMINADA; las pruebas de siempre usan 8 zonas normales.
+  for (let i = 1; i <= 8; i++) await s.api("POST", `/inventarios/${inv}/zonas`, { nombre: `Zona ${i}` });
+  const todas = (await s.api("GET", `/inventarios/${inv}/zonas`)).body;
+  const terminadas = todas.filter((z) => z.tipo === "TERMINADA");
+  const zonas = todas.filter((z) => z.tipo === "NORMAL");
   const parejas = (await s.api("GET", `/inventarios/${inv}/parejas`)).body;
   const leer = (zona, conteo, codigo, cantidad, pareja = parejas[0].id, uuid = s.uuid()) =>
     s.api("POST", `/zonas/${zona}/lecturas`,
       { uuid, id_pareja: pareja, conteo, codigo, cantidad }, "operario");
-  return { inv, zonas, parejas, leer };
+  return { inv, zonas, terminadas, parejas, leer };
 }

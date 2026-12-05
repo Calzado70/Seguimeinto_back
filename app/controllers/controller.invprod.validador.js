@@ -4,7 +4,7 @@ import poolBetrost from "../config/mysql.db.js";
 import { success } from "../messages/browser.js";
 import { registrarAuditoria } from "../utils/auditoria.js";
 import { ErrorDatos, ruta, transaccion, zonaBloqueada, filasConteo } from "../invprod/comun.js";
-import { ESTADOS, comparar, resolver } from "../invprod/reglas.js";
+import { ESTADOS, clave, comparar, resolver, normalizarCodigo } from "../invprod/reglas.js";
 import { crearDiferencias, crearFinal, leer } from "../invprod/excel.js";
 import { MIME_XLSX } from "./controller.invprod.captura.js";
 
@@ -50,6 +50,33 @@ async function origenValido(con, zona, token, tipo) {
   return { ...o, filas: JSON.parse(o.filas) };
 }
 
+const sinTildes = (t) => String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toUpperCase();
+
+/**
+ * Excel de Inventario Inicial: no trae marca, así que no se puede comparar con
+ * lo exportado. Se toman solo las filas de esta zona y del conteo indicado.
+ */
+function filasExternas(filas, zona, n) {
+  const deZona = filas.filter((f) => sinTildes(f.zona) === sinTildes(zona.nombre));
+  if (!deZona.length) {
+    const zonas = [...new Set(filas.map((f) => f.zona).filter(Boolean))].join(", ") || "ninguna";
+    throw new ErrorDatos(400, `El archivo no tiene filas de la zona ${zona.nombre}. Zonas en el archivo: ${zonas}.`);
+  }
+  const otroConteo = deZona.find((f) => f.conteo !== Number(n));
+  if (otroConteo) {
+    throw new ErrorDatos(400,
+      `El archivo tiene filas del Conteo ${otroConteo.conteo} en ${zona.nombre}. Cárgalo en el Conteo que corresponde.`);
+  }
+  const limpias = deZona.map((f, i) => {
+    const codigo = normalizarCodigo(f.codigo);
+    if (!codigo) throw new ErrorDatos(400, `Fila ${i + 1} de ${zona.nombre}: falta el código.`);
+    if (!f.pareja) throw new ErrorDatos(400, `Código ${codigo}: falta la pareja.`);
+    if (f.cantidad === null) throw new ErrorDatos(400, `Código ${codigo}: falta la cantidad.`);
+    return { ...f, codigo, sku: f.sku || "N/A", referencia: f.referencia || "N/A" };
+  });
+  return { filas: limpias, ignoradas: filas.length - deZona.length };
+}
+
 async function sinRepetir(con, zona, hash, idOrigen) {
   const [[r]] = await con.query(
     `SELECT id FROM invprod_archivo WHERE id_zona = ? AND sentido = 'CARGADO'
@@ -91,7 +118,8 @@ export const verValidacion = ruta(async (req, res) => {
   const productos = (await detalleActual(poolBetrost, zona)) || [];
   const diferencias = productos.filter((p) => p.final === null);
   const [archivos] = await poolBetrost.query(
-    `SELECT a.tipo, a.ronda, a.sentido, a.fecha, u.nombre AS usuario
+    `SELECT a.tipo, a.ronda, a.sentido, a.fecha, u.nombre AS usuario,
+            (a.sentido = 'CARGADO' AND a.id_origen IS NULL AND a.tipo IN ('CONTEO_1','CONTEO_2')) AS externo
      FROM invprod_archivo a LEFT JOIN usuarios u ON u.id_usuario = a.id_usuario
      WHERE a.id_zona = ? ORDER BY a.id DESC`, [zona.id]);
   const advertencias = productos.flatMap((p) => [
@@ -118,22 +146,31 @@ export const cargarConteo = ruta(async (req, res) => {
   const { n } = req.params;
   if (n !== "1" && n !== "2") throw new ErrorDatos(400, "El conteo debe ser 1 o 2.");
   const tipo = `CONTEO_${n}`;
-  const { token, filas, hash } = await leerSubida(req, "CONTEO");
-  await transaccion(poolBetrost, async (con) => {
+  const subida = await leerSubida(req, "CONTEO");
+  const r = await transaccion(poolBetrost, async (con) => {
     const zona = await zonaBloqueada(con, req.params.id);
     if (zona.estado !== ESTADOS.CONTEOS && zona.estado !== ESTADOS.VALIDACION) {
       throw new ErrorDatos(409, "La zona ya fue comparada. Los conteos no se pueden cambiar.");
     }
-    const origen = await origenValido(con, zona, token, tipo);
-    if (huella(filas, CAMPOS_CONTEO) !== huella(origen.filas, CAMPOS_CONTEO)) {
-      throw new ErrorDatos(400, "El archivo fue modificado después de exportarlo.");
+    let origen, filas, ignoradas = 0;
+    if (subida.token) {
+      origen = await origenValido(con, zona, subida.token, tipo);
+      if (huella(subida.filas, CAMPOS_CONTEO) !== huella(origen.filas, CAMPOS_CONTEO)) {
+        throw new ErrorDatos(400, "El archivo fue modificado después de exportarlo.");
+      }
+      filas = subida.filas;
+    } else {
+      // Inventario Inicial: sin origen. Queda en el historial como externo.
+      origen = { id: null };
+      ({ filas, ignoradas } = filasExternas(subida.filas, zona, n));
     }
-    await sinRepetir(con, zona, hash, origen.id);
-    await guardarCarga(con, req, zona, { origen, tipo, hash, filas });
+    await sinRepetir(con, zona, subida.hash, origen.id ?? 0);
+    await guardarCarga(con, req, zona, { origen, tipo, hash: subida.hash, filas });
     const otro = await ultimoCargado(con, zona.id, n === "1" ? "CONTEO_2" : "CONTEO_1", 0);
     await cambiarEstado(con, zona, otro ? ESTADOS.VALIDACION : ESTADOS.CONTEOS);
+    return { productos: filas.length, ignoradas, externo: !subida.token };
   });
-  success(req, res, 200, { productos: filas.length });
+  success(req, res, 200, r);
 });
 
 export const compararConteos = ruta(async (req, res) => {
@@ -144,13 +181,15 @@ export const compararConteos = ruta(async (req, res) => {
     const cargas = [];
     for (const n of [1, 2]) {
       const carga = await ultimoCargado(con, zona.id, `CONTEO_${n}`, 0);
+      cargas.push(carga.filas);
+      // Inventario Inicial no guarda lecturas aquí: no hay con qué compararlo.
+      if (carga.id_origen === null) continue;
       // Si alguien escaneó después de exportar, el archivo ya no está completo.
       const actuales = await filasConteo(con, zona.id, n);
-      const campos = ["pareja", "codigo", "cantidad"];
+      const campos = ["pareja", "codigo", "sku", "cantidad"];
       if (huella(actuales, campos) !== huella(carga.filas, campos)) {
         throw new ErrorDatos(409, `Hay lecturas nuevas en el Conteo ${n}. Expórtalo y cárgalo otra vez.`);
       }
-      cargas.push(carga.filas);
     }
     const { iguales, diferencias, errores } = comparar(...cargas);
     if (errores.length) throw new ErrorDatos(400, errores.join(" "));
@@ -209,16 +248,16 @@ export const validarReconteo = ruta(async (req, res) => {
     if (!carga) throw new ErrorDatos(409, "Carga primero el archivo de reconteo.");
     const productos = await detalleActual(con, zona);
     const pendientes = productos.filter((p) => p.final === null);
-    const actual = new Map(carga.filas.map((f) => [f.codigo, f.cantidad]));
+    const actual = new Map(carga.filas.map((f) => [clave(f), f.cantidad]));
     const anterior = new Map(pendientes.map((p) => [
-      p.codigo, p.reconteos.filter((x) => x !== null).at(-1) ?? null]));
+      clave(p), p.reconteos.filter((x) => x !== null).at(-1) ?? null]));
     const finales = new Map(
-      resolver(pendientes, actual, anterior).resueltas.map((p) => [p.codigo, p.final]));
+      resolver(pendientes, actual, anterior).resueltas.map((p) => [clave(p), p.final]));
     return guardarResultado(con, req, zona, zona.ronda + 1, productos.map((p) =>
       p.final !== null ? p : {
         ...p,
-        reconteos: [...p.reconteos, actual.get(p.codigo) ?? null],
-        final: finales.get(p.codigo) ?? null,
+        reconteos: [...p.reconteos, actual.get(clave(p)) ?? null],
+        final: finales.get(clave(p)) ?? null,
       }));
   });
   success(req, res, 200, r);

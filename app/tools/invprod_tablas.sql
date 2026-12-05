@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS invprod_zona (
   id INT AUTO_INCREMENT PRIMARY KEY,
   id_inventario INT NOT NULL,
   nombre VARCHAR(100) NOT NULL,
+  tipo ENUM('NORMAL','TERMINADA') NOT NULL DEFAULT 'NORMAL' COMMENT "TERMINADA: fija, se digita el SKU",
   estado VARCHAR(40) NOT NULL DEFAULT 'Pendiente de conteos',
   ronda INT NOT NULL DEFAULT 0,
   UNIQUE KEY uq_zona (id_inventario, nombre),

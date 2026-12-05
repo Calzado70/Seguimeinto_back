@@ -31,29 +31,36 @@ export function normalizarCantidad(valor) {
   return n;
 }
 
-/** Suma las parejas de un mismo conteo por código de barras. */
+/**
+ * Identifica un producto. En zonas normales el SKU sale del código, así que
+ * equivale al código. En zonas TERMINADA el SKU se digita: un mismo código
+ * con dos SKU son dos productos.
+ */
+export const clave = (p) => JSON.stringify([p.codigo, p.sku]);
+
+/** Suma las parejas de un mismo conteo por código y SKU. */
 export function agrupar(filas) {
   const productos = new Map();
   const errores = [];
   const vistos = new Set();
 
   for (const fila of filas) {
-    const clave = JSON.stringify([fila.pareja, fila.codigo]);
-    if (vistos.has(clave)) {
-      errores.push(`El código ${fila.codigo} está repetido en ${fila.pareja}.`);
+    const enPareja = JSON.stringify([fila.pareja, fila.codigo, fila.sku]);
+    if (vistos.has(enPareja)) {
+      errores.push(`El código ${fila.codigo} (SKU ${fila.sku}) está repetido en ${fila.pareja}.`);
       continue;
     }
-    vistos.add(clave);
+    vistos.add(enPareja);
 
-    const previo = productos.get(fila.codigo);
+    const previo = productos.get(clave(fila));
     if (!previo) {
-      productos.set(fila.codigo, {
+      productos.set(clave(fila), {
         codigo: fila.codigo, sku: fila.sku, talla: fila.talla, cantidad: Number(fila.cantidad),
       });
       continue;
     }
-    if (previo.sku !== fila.sku || previo.talla !== fila.talla) {
-      errores.push(`El código ${fila.codigo} tiene SKU o talla distintos.`);
+    if (previo.talla !== fila.talla) {
+      errores.push(`El código ${fila.codigo} (SKU ${fila.sku}) tiene tallas distintas.`);
       continue;
     }
     previo.cantidad = (decimas(previo.cantidad) + decimas(fila.cantidad)) / 10;
@@ -71,17 +78,18 @@ export function comparar(filas1, filas2) {
   const iguales = [];
   const diferencias = [];
 
-  for (const codigo of new Set([...uno.productos.keys(), ...dos.productos.keys()])) {
-    const a = uno.productos.get(codigo);
-    const b = dos.productos.get(codigo);
-    if (a && b && (a.sku !== b.sku || a.talla !== b.talla)) {
-      errores.push(`El código ${codigo} tiene SKU o talla distintos entre los dos conteos.`);
+  for (const llave of new Set([...uno.productos.keys(), ...dos.productos.keys()])) {
+    const a = uno.productos.get(llave);
+    const b = dos.productos.get(llave);
+    const { codigo, sku } = a || b;
+    if (a && b && a.talla !== b.talla) {
+      errores.push(`El código ${codigo} (SKU ${sku}) tiene tallas distintas entre los dos conteos.`);
       continue;
     }
     const c1 = a ? a.cantidad : 0;
     const c2 = b ? b.cantidad : 0;
     const producto = {
-      codigo, sku: (a || b).sku, talla: (a || b).talla, c1, c2,
+      codigo, sku, talla: (a || b).talla, c1, c2,
       diferencia: (decimas(c2) - decimas(c1)) / 10, causa: null,
     };
     if (a && b && producto.diferencia === 0) {
@@ -94,13 +102,16 @@ export function comparar(filas1, filas2) {
   return { iguales, diferencias, errores };
 }
 
-/** El reconteo vale si coincide con Conteo 1, Conteo 2 o el reconteo anterior. */
+/**
+ * El reconteo vale si coincide con Conteo 1, Conteo 2 o el reconteo anterior.
+ * `reconteo` y `reconteoAnterior` usan `clave(producto)`.
+ */
 export function resolver(diferencias, reconteo, reconteoAnterior) {
   const resueltas = [];
   const pendientes = [];
   for (const p of diferencias) {
-    const r = reconteo.get(p.codigo) ?? null;
-    const anterior = reconteoAnterior.get(p.codigo) ?? null;
+    const r = reconteo.get(clave(p)) ?? null;
+    const anterior = reconteoAnterior.get(clave(p)) ?? null;
     const coincide =
       r !== null && [p.c1, p.c2, anterior].some((v) => v !== null && decimas(v) === decimas(r));
     if (coincide) resueltas.push({ ...p, final: r });
