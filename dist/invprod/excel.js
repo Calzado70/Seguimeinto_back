@@ -193,6 +193,17 @@ function texto(celda, donde) {
   }).join("").trim();
   throw new Error("".concat(donde, ": debe ser texto. Excel lo cambi\xF3; descarga el archivo otra vez."));
 }
+
+/**
+ * Para Excel sin marca (Inventario Inicial): si alguien lo abrió y guardó en
+ * Excel, los códigos y tallas quedan como números y la fecha como fecha.
+ */
+function textoFlexible(celda, donde) {
+  var v = celda.value;
+  if (typeof v === "number" && Number.isFinite(v)) return Number.isInteger(v) ? v.toFixed(0) : String(v);
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  return texto(celda, donde);
+}
 function numero(celda, donde) {
   var v = celda.value;
   if (v !== null && (0, _typeof2["default"])(v) === "object" && !v.richText) {
@@ -205,7 +216,10 @@ function numero(celda, donde) {
   }
 }
 
-/** Lee un Excel del sistema. Lanza Error con un mensaje claro. */
+/**
+ * Lee un Excel del sistema. Lanza Error con un mensaje claro.
+ * En CONTEO, `token` vacío significa que no trae la marca de Producción.
+ */
 function leer(_x5, _x6) {
   return _leer.apply(this, arguments);
 }
@@ -229,8 +243,8 @@ function _leer() {
           throw new Error("El archivo está dañado o no es un Excel .xlsx.");
         case 4:
           meta = libro.getWorksheet("_meta");
-          token = meta ? String((_meta$getCell$value = meta.getCell("A1").value) !== null && _meta$getCell$value !== void 0 ? _meta$getCell$value : "") : "";
-          if (token) {
+          token = meta ? String((_meta$getCell$value = meta.getCell("A1").value) !== null && _meta$getCell$value !== void 0 ? _meta$getCell$value : "") : ""; // Un conteo sin marca puede venir de Inventario Inicial: lo decide quien llama.
+          if (!(!token && tipo !== "CONTEO")) {
             _context6.next = 5;
             break;
           }
@@ -273,7 +287,7 @@ function _leer() {
                   return _context5.abrupt("return", 1);
                 case 1:
                   t = function t(j) {
-                    return texto(fila.getCell(j), "Fila ".concat(i, ", ").concat(columnas[j - 1]));
+                    return (token ? texto : textoFlexible)(fila.getCell(j), "Fila ".concat(i, ", ").concat(columnas[j - 1]));
                   };
                   n = function n(j) {
                     return numero(fila.getCell(j), "Fila ".concat(i, ", ").concat(columnas[j - 1]));

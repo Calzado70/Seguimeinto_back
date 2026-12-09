@@ -131,7 +131,7 @@ function _transaccion() {
 function zonaBloqueada(_x5, _x6) {
   return _zonaBloqueada.apply(this, arguments);
 }
-/** Totales actuales por pareja y código de un conteo. */
+/** Totales actuales por pareja, código y SKU de un conteo. */
 function _zonaBloqueada() {
   _zonaBloqueada = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee3(con, id) {
     var _yield$con$query, _yield$con$query2, _yield$con$query2$, zona;
@@ -170,7 +170,7 @@ function _filasConteo() {
       while (1) switch (_context4.prev = _context4.next) {
         case 0:
           _context4.next = 1;
-          return con.query("SELECT p.nombre AS pareja, z.nombre AS zona, l.conteo, MAX(l.sku) AS sku,\n            MAX(l.referencia) AS referencia, l.codigo, MAX(l.talla) AS talla,\n            SUM(l.cantidad) AS cantidad, DATE_FORMAT(MAX(l.fecha), '%Y-%m-%d') AS fecha\n     FROM invprod_lectura l\n     JOIN invprod_pareja p ON p.id = l.id_pareja\n     JOIN invprod_zona z ON z.id = l.id_zona\n     WHERE l.id_zona = ? AND l.conteo = ?\n     GROUP BY l.id_pareja, p.nombre, z.nombre, l.conteo, l.codigo\n     HAVING SUM(l.cantidad) > 0\n     ORDER BY p.nombre, l.codigo", [idZona, conteo]);
+          return con.query("SELECT p.nombre AS pareja, z.nombre AS zona, l.conteo, l.sku,\n            MAX(l.referencia) AS referencia, l.codigo, MAX(l.talla) AS talla,\n            SUM(l.cantidad) AS cantidad, DATE_FORMAT(MAX(l.fecha), '%Y-%m-%d') AS fecha\n     FROM invprod_lectura l\n     JOIN invprod_pareja p ON p.id = l.id_pareja\n     JOIN invprod_zona z ON z.id = l.id_zona\n     WHERE l.id_zona = ? AND l.conteo = ?\n     GROUP BY l.id_pareja, p.nombre, z.nombre, l.conteo, l.codigo, l.sku\n     HAVING SUM(l.cantidad) > 0\n     ORDER BY p.nombre, l.codigo, l.sku", [idZona, conteo]);
         case 1:
           _yield$con$query3 = _context4.sent;
           _yield$con$query4 = (0, _slicedToArray2["default"])(_yield$con$query3, 1);

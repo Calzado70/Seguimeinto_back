@@ -7,7 +7,7 @@ Object.defineProperty(exports, "__esModule", {
 exports.conIdentidad = conIdentidad;
 var _regenerator = _interopRequireDefault(require("@babel/runtime/regenerator"));
 var _asyncToGenerator2 = _interopRequireDefault(require("@babel/runtime/helpers/asyncToGenerator"));
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 /* Identidad de sesión para los triggers de inventario (Fase 4.3).
  *
  * Los triggers `tr_inventario_historial*` deducen quién movió el stock

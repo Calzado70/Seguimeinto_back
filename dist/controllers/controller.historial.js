@@ -12,7 +12,7 @@ var _mysql = _interopRequireDefault(require("../config/mysql.db"));
 var _browser = require("../messages/browser.js");
 var _paginacion = require("../utils/paginacion.js");
 var _dotenv = require("dotenv");
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 
 (0, _dotenv.config)();
 var consultarHistorial = exports.consultarHistorial = /*#__PURE__*/function () {

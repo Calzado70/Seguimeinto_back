@@ -6,7 +6,7 @@ Object.defineProperty(exports, "__esModule", {
 exports["default"] = void 0;
 var _promise = require("mysql2/promise");
 var _dotenv = require("dotenv");
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 
 (0, _dotenv.config)();
 

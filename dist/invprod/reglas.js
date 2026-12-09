@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.ESTADOS = void 0;
 exports.agrupar = agrupar;
+exports.clave = void 0;
 exports.comparar = comparar;
 exports.decimas = void 0;
 exports.normalizarCantidad = normalizarCantidad;
@@ -51,7 +52,16 @@ function normalizarCantidad(valor) {
   return n;
 }
 
-/** Suma las parejas de un mismo conteo por código de barras. */
+/**
+ * Identifica un producto. En zonas normales el SKU sale del código, así que
+ * equivale al código. En zonas TERMINADA el SKU se digita: un mismo código
+ * con dos SKU son dos productos.
+ */
+var clave = exports.clave = function clave(p) {
+  return JSON.stringify([p.codigo, p.sku]);
+};
+
+/** Suma las parejas de un mismo conteo por código y SKU. */
 function agrupar(filas) {
   var productos = new Map();
   var errores = [];
@@ -61,15 +71,15 @@ function agrupar(filas) {
   try {
     for (_iterator.s(); !(_step = _iterator.n()).done;) {
       var fila = _step.value;
-      var clave = JSON.stringify([fila.pareja, fila.codigo]);
-      if (vistos.has(clave)) {
-        errores.push("El c\xF3digo ".concat(fila.codigo, " est\xE1 repetido en ").concat(fila.pareja, "."));
+      var enPareja = JSON.stringify([fila.pareja, fila.codigo, fila.sku]);
+      if (vistos.has(enPareja)) {
+        errores.push("El c\xF3digo ".concat(fila.codigo, " (SKU ").concat(fila.sku, ") est\xE1 repetido en ").concat(fila.pareja, "."));
         continue;
       }
-      vistos.add(clave);
-      var previo = productos.get(fila.codigo);
+      vistos.add(enPareja);
+      var previo = productos.get(clave(fila));
       if (!previo) {
-        productos.set(fila.codigo, {
+        productos.set(clave(fila), {
           codigo: fila.codigo,
           sku: fila.sku,
           talla: fila.talla,
@@ -77,8 +87,8 @@ function agrupar(filas) {
         });
         continue;
       }
-      if (previo.sku !== fila.sku || previo.talla !== fila.talla) {
-        errores.push("El c\xF3digo ".concat(fila.codigo, " tiene SKU o talla distintos."));
+      if (previo.talla !== fila.talla) {
+        errores.push("El c\xF3digo ".concat(fila.codigo, " (SKU ").concat(fila.sku, ") tiene tallas distintas."));
         continue;
       }
       previo.cantidad = (decimas(previo.cantidad) + decimas(fila.cantidad)) / 10;
@@ -107,18 +117,21 @@ function comparar(filas1, filas2) {
     _step2;
   try {
     for (_iterator2.s(); !(_step2 = _iterator2.n()).done;) {
-      var codigo = _step2.value;
-      var a = uno.productos.get(codigo);
-      var b = dos.productos.get(codigo);
-      if (a && b && (a.sku !== b.sku || a.talla !== b.talla)) {
-        errores.push("El c\xF3digo ".concat(codigo, " tiene SKU o talla distintos entre los dos conteos."));
+      var llave = _step2.value;
+      var a = uno.productos.get(llave);
+      var b = dos.productos.get(llave);
+      var _ref = a || b,
+        codigo = _ref.codigo,
+        sku = _ref.sku;
+      if (a && b && a.talla !== b.talla) {
+        errores.push("El c\xF3digo ".concat(codigo, " (SKU ").concat(sku, ") tiene tallas distintas entre los dos conteos."));
         continue;
       }
       var c1 = a ? a.cantidad : 0;
       var c2 = b ? b.cantidad : 0;
       var producto = {
         codigo: codigo,
-        sku: (a || b).sku,
+        sku: sku,
         talla: (a || b).talla,
         c1: c1,
         c2: c2,
@@ -144,7 +157,10 @@ function comparar(filas1, filas2) {
   };
 }
 
-/** El reconteo vale si coincide con Conteo 1, Conteo 2 o el reconteo anterior. */
+/**
+ * El reconteo vale si coincide con Conteo 1, Conteo 2 o el reconteo anterior.
+ * `reconteo` y `reconteoAnterior` usan `clave(producto)`.
+ */
 function resolver(diferencias, reconteo, reconteoAnterior) {
   var resueltas = [];
   var pendientes = [];
@@ -154,8 +170,8 @@ function resolver(diferencias, reconteo, reconteoAnterior) {
     var _loop = function _loop() {
       var _reconteo$get, _reconteoAnterior$get;
       var p = _step3.value;
-      var r = (_reconteo$get = reconteo.get(p.codigo)) !== null && _reconteo$get !== void 0 ? _reconteo$get : null;
-      var anterior = (_reconteoAnterior$get = reconteoAnterior.get(p.codigo)) !== null && _reconteoAnterior$get !== void 0 ? _reconteoAnterior$get : null;
+      var r = (_reconteo$get = reconteo.get(clave(p))) !== null && _reconteo$get !== void 0 ? _reconteo$get : null;
+      var anterior = (_reconteoAnterior$get = reconteoAnterior.get(clave(p))) !== null && _reconteoAnterior$get !== void 0 ? _reconteoAnterior$get : null;
       var coincide = r !== null && [p.c1, p.c2, anterior].some(function (v) {
         return v !== null && decimas(v) === decimas(r);
       });

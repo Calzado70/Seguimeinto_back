@@ -6,9 +6,9 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.verValidacion = exports.validarReconteo = exports.descargarFinal = exports.descargarDiferencias = exports.compararConteos = exports.cargarReconteo = exports.cargarConteo = void 0;
 var _regenerator = _interopRequireDefault(require("@babel/runtime/regenerator"));
+var _slicedToArray2 = _interopRequireDefault(require("@babel/runtime/helpers/slicedToArray"));
 var _defineProperty2 = _interopRequireDefault(require("@babel/runtime/helpers/defineProperty"));
 var _toConsumableArray2 = _interopRequireDefault(require("@babel/runtime/helpers/toConsumableArray"));
-var _slicedToArray2 = _interopRequireDefault(require("@babel/runtime/helpers/slicedToArray"));
 var _asyncToGenerator2 = _interopRequireDefault(require("@babel/runtime/helpers/asyncToGenerator"));
 var _nodeCrypto = require("node:crypto");
 var _mysqlDb = _interopRequireDefault(require("../config/mysql.db.js"));
@@ -177,6 +177,46 @@ function _origenValido() {
   }));
   return _origenValido.apply(this, arguments);
 }
+var sinTildes = function sinTildes(t) {
+  return String(t !== null && t !== void 0 ? t : "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toUpperCase();
+};
+
+/**
+ * Excel de Inventario Inicial: no trae marca, así que no se puede comparar con
+ * lo exportado. Se toman solo las filas de esta zona y del conteo indicado.
+ */
+function filasExternas(filas, zona, n) {
+  var deZona = filas.filter(function (f) {
+    return sinTildes(f.zona) === sinTildes(zona.nombre);
+  });
+  if (!deZona.length) {
+    var zonas = (0, _toConsumableArray2["default"])(new Set(filas.map(function (f) {
+      return f.zona;
+    }).filter(Boolean))).join(", ") || "ninguna";
+    throw new _comun.ErrorDatos(400, "El archivo no tiene filas de la zona ".concat(zona.nombre, ". Zonas en el archivo: ").concat(zonas, "."));
+  }
+  var otroConteo = deZona.find(function (f) {
+    return f.conteo !== Number(n);
+  });
+  if (otroConteo) {
+    throw new _comun.ErrorDatos(400, "El archivo tiene filas del Conteo ".concat(otroConteo.conteo, " en ").concat(zona.nombre, ". C\xE1rgalo en el Conteo que corresponde."));
+  }
+  var limpias = deZona.map(function (f, i) {
+    var codigo = (0, _reglas.normalizarCodigo)(f.codigo);
+    if (!codigo) throw new _comun.ErrorDatos(400, "Fila ".concat(i + 1, " de ").concat(zona.nombre, ": falta el c\xF3digo."));
+    if (!f.pareja) throw new _comun.ErrorDatos(400, "C\xF3digo ".concat(codigo, ": falta la pareja."));
+    if (f.cantidad === null) throw new _comun.ErrorDatos(400, "C\xF3digo ".concat(codigo, ": falta la cantidad."));
+    return _objectSpread(_objectSpread({}, f), {}, {
+      codigo: codigo,
+      sku: f.sku || "N/A",
+      referencia: f.referencia || "N/A"
+    });
+  });
+  return {
+    filas: limpias,
+    ignoradas: filas.length - deZona.length
+  };
+}
 function sinRepetir(_x11, _x12, _x13, _x14) {
   return _sinRepetir.apply(this, arguments);
 }
@@ -324,7 +364,7 @@ var verValidacion = exports.verValidacion = (0, _comun.ruta)(/*#__PURE__*/functi
             return p["final"] === null;
           });
           _context.next = 5;
-          return _mysqlDb["default"].query("SELECT a.tipo, a.ronda, a.sentido, a.fecha, u.nombre AS usuario\n     FROM invprod_archivo a LEFT JOIN usuarios u ON u.id_usuario = a.id_usuario\n     WHERE a.id_zona = ? ORDER BY a.id DESC", [zona.id]);
+          return _mysqlDb["default"].query("SELECT a.tipo, a.ronda, a.sentido, a.fecha, u.nombre AS usuario,\n            (a.sentido = 'CARGADO' AND a.id_origen IS NULL AND a.tipo IN ('CONTEO_1','CONTEO_2')) AS externo\n     FROM invprod_archivo a LEFT JOIN usuarios u ON u.id_usuario = a.id_usuario\n     WHERE a.id_zona = ? ORDER BY a.id DESC", [zona.id]);
         case 5:
           _yield$poolBetrost$qu4 = _context.sent;
           _yield$poolBetrost$qu5 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu4, 1);
@@ -366,7 +406,7 @@ var verValidacion = exports.verValidacion = (0, _comun.ruta)(/*#__PURE__*/functi
 }());
 var cargarConteo = exports.cargarConteo = (0, _comun.ruta)(/*#__PURE__*/function () {
   var _ref3 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee3(req, res) {
-    var n, tipo, _yield$leerSubida, token, filas, hash;
+    var n, tipo, subida, r;
     return _regenerator["default"].wrap(function (_context3) {
       while (1) switch (_context3.prev = _context3.next) {
         case 0:
@@ -381,14 +421,12 @@ var cargarConteo = exports.cargarConteo = (0, _comun.ruta)(/*#__PURE__*/function
           _context3.next = 2;
           return leerSubida(req, "CONTEO");
         case 2:
-          _yield$leerSubida = _context3.sent;
-          token = _yield$leerSubida.token;
-          filas = _yield$leerSubida.filas;
-          hash = _yield$leerSubida.hash;
+          subida = _context3.sent;
           _context3.next = 3;
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref4 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee2(con) {
-              var zona, origen, otro;
+              var _origen$id;
+              var zona, origen, filas, ignoradas, _filasExternas, otro;
               return _regenerator["default"].wrap(function (_context2) {
                 while (1) switch (_context2.prev = _context2.next) {
                   case 0:
@@ -402,34 +440,57 @@ var cargarConteo = exports.cargarConteo = (0, _comun.ruta)(/*#__PURE__*/function
                     }
                     throw new _comun.ErrorDatos(409, "La zona ya fue comparada. Los conteos no se pueden cambiar.");
                   case 2:
+                    ignoradas = 0;
+                    if (!subida.token) {
+                      _context2.next = 5;
+                      break;
+                    }
                     _context2.next = 3;
-                    return origenValido(con, zona, token, tipo);
+                    return origenValido(con, zona, subida.token, tipo);
                   case 3:
                     origen = _context2.sent;
-                    if (!(huella(filas, CAMPOS_CONTEO) !== huella(origen.filas, CAMPOS_CONTEO))) {
+                    if (!(huella(subida.filas, CAMPOS_CONTEO) !== huella(origen.filas, CAMPOS_CONTEO))) {
                       _context2.next = 4;
                       break;
                     }
                     throw new _comun.ErrorDatos(400, "El archivo fue modificado después de exportarlo.");
                   case 4:
-                    _context2.next = 5;
-                    return sinRepetir(con, zona, hash, origen.id);
-                  case 5:
+                    filas = subida.filas;
                     _context2.next = 6;
+                    break;
+                  case 5:
+                    // Inventario Inicial: sin origen. Queda en el historial como externo.
+                    origen = {
+                      id: null
+                    };
+                    _filasExternas = filasExternas(subida.filas, zona, n);
+                    filas = _filasExternas.filas;
+                    ignoradas = _filasExternas.ignoradas;
+                  case 6:
+                    _context2.next = 7;
+                    return sinRepetir(con, zona, subida.hash, (_origen$id = origen.id) !== null && _origen$id !== void 0 ? _origen$id : 0);
+                  case 7:
+                    _context2.next = 8;
                     return guardarCarga(con, req, zona, {
                       origen: origen,
                       tipo: tipo,
-                      hash: hash,
+                      hash: subida.hash,
                       filas: filas
                     });
-                  case 6:
-                    _context2.next = 7;
-                    return ultimoCargado(con, zona.id, n === "1" ? "CONTEO_2" : "CONTEO_1", 0);
-                  case 7:
-                    otro = _context2.sent;
-                    _context2.next = 8;
-                    return cambiarEstado(con, zona, otro ? _reglas.ESTADOS.VALIDACION : _reglas.ESTADOS.CONTEOS);
                   case 8:
+                    _context2.next = 9;
+                    return ultimoCargado(con, zona.id, n === "1" ? "CONTEO_2" : "CONTEO_1", 0);
+                  case 9:
+                    otro = _context2.sent;
+                    _context2.next = 10;
+                    return cambiarEstado(con, zona, otro ? _reglas.ESTADOS.VALIDACION : _reglas.ESTADOS.CONTEOS);
+                  case 10:
+                    return _context2.abrupt("return", {
+                      productos: filas.length,
+                      ignoradas: ignoradas,
+                      externo: !subida.token
+                    });
+                  case 11:
                   case "end":
                     return _context2.stop();
                 }
@@ -440,9 +501,8 @@ var cargarConteo = exports.cargarConteo = (0, _comun.ruta)(/*#__PURE__*/function
             };
           }());
         case 3:
-          (0, _browser.success)(req, res, 200, {
-            productos: filas.length
-          });
+          r = _context3.sent;
+          (0, _browser.success)(req, res, 200, r);
         case 4:
         case "end":
           return _context3.stop();
@@ -494,18 +554,24 @@ var compararConteos = exports.compararConteos = (0, _comun.ruta)(/*#__PURE__*/fu
                     return ultimoCargado(con, zona.id, "CONTEO_".concat(n), 0);
                   case 5:
                     carga = _context4.sent;
-                    _context4.next = 6;
-                    return (0, _comun.filasConteo)(con, zona.id, n);
+                    cargas.push(carga.filas);
+                    // Inventario Inicial no guarda lecturas aquí: no hay con qué compararlo.
+                    if (!(carga.id_origen === null)) {
+                      _context4.next = 6;
+                      break;
+                    }
+                    return _context4.abrupt("continue", 8);
                   case 6:
+                    _context4.next = 7;
+                    return (0, _comun.filasConteo)(con, zona.id, n);
+                  case 7:
                     actuales = _context4.sent;
-                    campos = ["pareja", "codigo", "cantidad"];
+                    campos = ["pareja", "codigo", "sku", "cantidad"];
                     if (!(huella(actuales, campos) !== huella(carga.filas, campos))) {
-                      _context4.next = 7;
+                      _context4.next = 8;
                       break;
                     }
                     throw new _comun.ErrorDatos(409, "Hay lecturas nuevas en el Conteo ".concat(n, ". Exp\xF3rtalo y c\xE1rgalo otra vez."));
-                  case 7:
-                    cargas.push(carga.filas);
                   case 8:
                     _i++;
                     _context4.next = 4;
@@ -632,17 +698,17 @@ var descargarDiferencias = exports.descargarDiferencias = (0, _comun.ruta)(/*#__
 }());
 var cargarReconteo = exports.cargarReconteo = (0, _comun.ruta)(/*#__PURE__*/function () {
   var _ref0 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee9(req, res) {
-    var _yield$leerSubida2, token, filas, hash;
+    var _yield$leerSubida, token, filas, hash;
     return _regenerator["default"].wrap(function (_context9) {
       while (1) switch (_context9.prev = _context9.next) {
         case 0:
           _context9.next = 1;
           return leerSubida(req, "RECONTEO");
         case 1:
-          _yield$leerSubida2 = _context9.sent;
-          token = _yield$leerSubida2.token;
-          filas = _yield$leerSubida2.filas;
-          hash = _yield$leerSubida2.hash;
+          _yield$leerSubida = _context9.sent;
+          token = _yield$leerSubida.token;
+          filas = _yield$leerSubida.filas;
+          hash = _yield$leerSubida.hash;
           _context9.next = 2;
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref1 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee8(con) {
@@ -761,22 +827,22 @@ var validarReconteo = exports.validarReconteo = (0, _comun.ruta)(/*#__PURE__*/fu
                       return p["final"] === null;
                     });
                     actual = new Map(carga.filas.map(function (f) {
-                      return [f.codigo, f.cantidad];
+                      return [(0, _reglas.clave)(f), f.cantidad];
                     }));
                     anterior = new Map(pendientes.map(function (p) {
                       var _p$reconteos$filter$a;
-                      return [p.codigo, (_p$reconteos$filter$a = p.reconteos.filter(function (x) {
+                      return [(0, _reglas.clave)(p), (_p$reconteos$filter$a = p.reconteos.filter(function (x) {
                         return x !== null;
                       }).at(-1)) !== null && _p$reconteos$filter$a !== void 0 ? _p$reconteos$filter$a : null];
                     }));
                     finales = new Map((0, _reglas.resolver)(pendientes, actual, anterior).resueltas.map(function (p) {
-                      return [p.codigo, p["final"]];
+                      return [(0, _reglas.clave)(p), p["final"]];
                     }));
                     return _context0.abrupt("return", guardarResultado(con, req, zona, zona.ronda + 1, productos.map(function (p) {
                       var _actual$get, _finales$get;
                       return p["final"] !== null ? p : _objectSpread(_objectSpread({}, p), {}, {
-                        reconteos: [].concat((0, _toConsumableArray2["default"])(p.reconteos), [(_actual$get = actual.get(p.codigo)) !== null && _actual$get !== void 0 ? _actual$get : null]),
-                        "final": (_finales$get = finales.get(p.codigo)) !== null && _finales$get !== void 0 ? _finales$get : null
+                        reconteos: [].concat((0, _toConsumableArray2["default"])(p.reconteos), [(_actual$get = actual.get((0, _reglas.clave)(p))) !== null && _actual$get !== void 0 ? _actual$get : null]),
+                        "final": (_finales$get = finales.get((0, _reglas.clave)(p))) !== null && _finales$get !== void 0 ? _finales$get : null
                       });
                     })));
                   case 6:

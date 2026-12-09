@@ -8,7 +8,7 @@ exports.verifyToken = exports.verifyAdministrador = void 0;
 var _jsonwebtoken = _interopRequireDefault(require("jsonwebtoken"));
 var _dotenv = require("dotenv");
 var _browser = require("../messages/browser");
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 
 (0, _dotenv.config)();
 var verifyToken = exports.verifyToken = function verifyToken(req, res, next) {

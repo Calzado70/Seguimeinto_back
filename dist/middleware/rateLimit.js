@@ -5,7 +5,7 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.limiterLogin = exports.limiterGeneral = void 0;
 var _expressRateLimit = require("express-rate-limit");
-/* Gian Carlos ADSO */
+/* Tu nueva firma */
 
 // Clave numérica desde .env para poder ajustar sin tocar código.
 function limiteDesdeEnv(clave, porDefecto) {

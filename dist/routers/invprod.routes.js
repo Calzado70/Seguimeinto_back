@@ -40,9 +40,13 @@ for (var _i = 0, _arr = ["zonas", "parejas"]; _i < _arr.length; _i++) {
   rutaInvprod.put("".concat(base, "/:idItem"), admin, captura.renombrar(tipo));
   rutaInvprod["delete"]("".concat(base, "/:idItem"), admin, captura.borrar(tipo));
 }
+
+// Zonas TERMINADA: el SKU digitado se busca en el catálogo existente.
+rutaInvprod.get("/catalogo/sku/:sku", captura.consultarSku);
 rutaInvprod.get("/zonas/:id/lecturas", captura.listarLecturas);
 rutaInvprod.post("/zonas/:id/lecturas", captura.agregarLectura);
 rutaInvprod.put("/zonas/:id/lecturas", captura.editarLectura);
+rutaInvprod.put("/zonas/:id/lecturas/sku", captura.cambiarSku);
 rutaInvprod["delete"]("/zonas/:id/lecturas", admin, captura.borrarLectura);
 rutaInvprod.get("/zonas/:id/exportar", captura.exportarConteo);
 
