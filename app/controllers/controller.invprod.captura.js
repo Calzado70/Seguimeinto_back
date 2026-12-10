@@ -4,7 +4,9 @@ import poolBetrost from "../config/mysql.db.js";
 import { success } from "../messages/browser.js";
 import { registrarAuditoria } from "../utils/auditoria.js";
 import { ErrorDatos, ruta, transaccion, zonaBloqueada, filasConteo } from "../invprod/comun.js";
-import { ESTADOS, decimas, normalizarCantidad, normalizarCodigo } from "../invprod/reglas.js";
+import {
+  ESTADOS, decimas, normalizarCantidad, normalizarCodigo, tallaValida, MENSAJE_TALLA,
+} from "../invprod/reglas.js";
 import { crearConteo } from "../invprod/excel.js";
 
 // Zonas fijas: no se renombran ni se borran. Se reconocen por la columna
@@ -141,27 +143,76 @@ async function buscarEnCatalogo(con, sku) {
   return { sku: filas[0].sku, referencias: filas.map((f) => f.referencia) };
 }
 
+export const MENSAJE_SKU_AJENO =
+  "El SKU ingresado no está asociado al código de barras escaneado. Verifica el SKU e intenta nuevamente.";
+
+/**
+ * SKU del catálogo asociados a un código de barras, sin importar la talla.
+ * Código base = el código sin los dos últimos dígitos (la talla). Un SKU está
+ * asociado si su referencia empieza por el código base (CI0720010 → 701 con
+ * CI0720010069P), o si el catálogo o sku_productos lo tienen con ese código
+ * base en otra talla. Devuelve Map(SKU en mayúsculas → Set de referencias).
+ */
+async function skusDelCodigo(con, codigo) {
+  const base = codigo.slice(0, -2);
+  const mapa = new Map();
+  const agregar = (sku, referencia) => {
+    const clave = String(sku ?? "").trim().toUpperCase();
+    if (!clave || clave === "NA" || clave === "N/A") return;
+    if (!mapa.has(clave)) mapa.set(clave, new Set());
+    if (referencia) mapa.get(clave).add(String(referencia).trim().toUpperCase());
+  };
+  // `base` solo tiene letras y números: no trae comodines de LIKE.
+  const [catalogo] = await con.query(
+    `SELECT DISTINCT TRIM(sku) AS sku, TRIM(referencia) AS referencia FROM catalogo_productos
+     WHERE estado = 'ACTIVO' AND (TRIM(referencia) LIKE CONCAT(?, '%') OR TRIM(codigo_barras) LIKE CONCAT(?, '__'))`,
+    [base, base]);
+  catalogo.forEach((f) => agregar(f.sku, f.referencia));
+  const [extra] = await con.query(
+    "SELECT DISTINCT TRIM(sku) AS sku FROM sku_productos WHERE codigo LIKE CONCAT(?, '__')", [base]);
+  extra.forEach((f) => agregar(f.sku));
+  return mapa;
+}
+
+/**
+ * Referencias que se pueden usar con ese SKU en ese código. Lanza si el SKU
+ * no está asociado al código escaneado.
+ */
+async function referenciasPermitidas(con, codigo, cat) {
+  const asociados = await skusDelCodigo(con, codigo);
+  if (!asociados.size) {
+    throw new ErrorDatos(400,
+      `El código ${codigo} no tiene SKU asociados en el catálogo. No se puede validar el SKU.`);
+  }
+  const propias = asociados.get(cat.sku.toUpperCase());
+  if (!propias) throw new ErrorDatos(400, MENSAJE_SKU_AJENO);
+  // Si el SKU tiene varias referencias, se dejan las de este producto.
+  const filtradas = cat.referencias.filter((r) => propias.has(r.toUpperCase()));
+  return filtradas.length ? filtradas : cat.referencias;
+}
+
+// Con ?codigo= se valida que el SKU sea de ese producto y se filtran las referencias.
 export const consultarSku = ruta(async (req, res) => {
-  success(req, res, 200, await buscarEnCatalogo(poolBetrost, skuValido(req.params.sku)));
+  const cat = await buscarEnCatalogo(poolBetrost, skuValido(req.params.sku));
+  const codigo = normalizarCodigo(req.query.codigo);
+  if (codigo) cat.referencias = await referenciasPermitidas(poolBetrost, codigo, cat);
+  success(req, res, 200, cat);
 });
 
 /** Zona TERMINADA: el SKU se digita y la referencia sale del catálogo. */
 async function productoPorSku(con, codigo, sku, referenciaElegida) {
   const cat = await buscarEnCatalogo(con, sku);
-  let referencia = cat.referencias.length === 1 ? cat.referencias[0] : null;
+  const referencias = await referenciasPermitidas(con, codigo, cat);
+  let referencia = referencias.length === 1 ? referencias[0] : null;
   if (referenciaElegida !== undefined && referenciaElegida !== null && referenciaElegida !== "") {
     const elegida = String(referenciaElegida).trim();
-    if (!cat.referencias.some((r) => r.toUpperCase() === elegida.toUpperCase())) {
-      throw new ErrorDatos(400, `La referencia ${elegida} no pertenece al SKU ${cat.sku}.`);
-    }
-    referencia = cat.referencias.find((r) => r.toUpperCase() === elegida.toUpperCase());
+    referencia = referencias.find((r) => r.toUpperCase() === elegida.toUpperCase());
+    if (!referencia) throw new ErrorDatos(400, `La referencia ${elegida} no pertenece al SKU ${cat.sku}.`);
   }
   if (!referencia) {
     throw new ErrorDatos(400, `El SKU ${cat.sku} tiene varias referencias: escoge una.`);
   }
-  const talla = codigo.slice(-2);
-  const advertencias = /^\d{2}$/.test(talla) ? [] : [`La talla "${talla}" no es un número.`];
-  return { sku: cat.sku, referencia, talla, advertencias };
+  return { sku: cat.sku, referencia, talla: codigo.slice(-2), advertencias: [] };
 }
 
 async function datosProducto(con, codigo) {
@@ -175,7 +226,6 @@ async function datosProducto(con, codigo) {
   const talla = codigo.slice(-2);
   const advertencias = [];
   if (sku === "N/A") advertencias.push("El código no tiene SKU registrado.");
-  if (!/^\d{2}$/.test(talla)) advertencias.push(`La talla "${talla}" no es un número.`);
   return { sku, referencia: String(cat?.referencia || "").trim() || "N/A", talla, advertencias };
 }
 
@@ -205,6 +255,8 @@ async function guardarLectura(req, calcular, accion) {
   const codigo = normalizarCodigo(req.body.codigo);
   if (!UUID.test(uuid || "")) throw new ErrorDatos(400, "Falta el identificador de la lectura.");
   if (codigo.length < 3 || codigo.length > 50) throw new ErrorDatos(400, "El código no es válido.");
+  // Solo al registrar: editar o borrar un registro que ya existe sigue permitido.
+  if (!accion && !tallaValida(codigo)) throw new ErrorDatos(400, MENSAJE_TALLA);
 
   return transaccion(poolBetrost, async (con) => {
     const zona = await zonaBloqueada(con, req.params.id);
@@ -333,6 +385,7 @@ export const cambiarSku = ruta(async (req, res) => {
        WHERE id_zona = ? AND codigo = ? AND sku = ? AND sku <> '' ORDER BY id LIMIT 1`, [zona.id, codigo, nuevo]);
     let producto;
     if (existente) {
+      await referenciasPermitidas(con, codigo, await buscarEnCatalogo(con, nuevo));
       const elegida = String(req.body.referencia ?? "").trim();
       if (elegida && elegida.toUpperCase() !== existente.referencia.toUpperCase()) {
         throw new ErrorDatos(409,

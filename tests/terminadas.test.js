@@ -10,6 +10,8 @@ test.after(() => s.cerrar());
 // Catálogo de prueba: 717 → una referencia; 639 → dos referencias.
 const CODIGO = "1010113722634";
 const CODIGO_639 = "1010105420233";
+// Código base CI0720010: el catálogo le asocia 701, 703, 711, 712, 721, 764...; no 661.
+const CI = "CI072001038";
 
 const lectura = (b, extra) => ({
   uuid: s.uuid(), id_pareja: b.parejas[0].id, conteo: 1, codigo: CODIGO, cantidad: 1, ...extra,
@@ -90,17 +92,17 @@ test("TERMINADA: SKU con varias referencias exige escoger una", async () => {
 test("TERMINADA: mismo código con dos SKU son filas separadas; editar y borrar por SKU", async () => {
   const b = await crearBase(s, "Terminada filas");
   const z = b.terminadas[2].id;
-  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { sku: "717" }), null);
-  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { sku: "639", referencia: "CI0105013042C" }), null);
-  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { sku: "717" }), null);
+  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { codigo: CI, sku: "701" }), null);
+  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { codigo: CI, sku: "703" }), null);
+  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { codigo: CI, sku: "701" }), null);
   const filas = await ver(z, b);
-  assert.deepEqual(filas.map((f) => [f.sku, Number(f.cantidad)]).sort(), [["639", 1], ["717", 2]]);
+  assert.deepEqual(filas.map((f) => [f.sku, Number(f.cantidad)]).sort(), [["701", 2], ["703", 1]]);
 
-  const base = { id_pareja: b.parejas[0].id, conteo: 1, codigo: CODIGO };
+  const base = { id_pareja: b.parejas[0].id, conteo: 1, codigo: CI };
   assert.equal((await s.api("PUT", `/zonas/${z}/lecturas`,
-    { ...base, uuid: s.uuid(), sku: "639", cantidad_total: 5 }, null)).status, 200);
-  assert.equal((await s.api("DELETE", `/zonas/${z}/lecturas`, { ...base, uuid: s.uuid(), sku: "717" })).status, 200);
-  assert.deepEqual((await ver(z, b)).map((f) => [f.sku, Number(f.cantidad)]), [["639", 5]]);
+    { ...base, uuid: s.uuid(), sku: "703", cantidad_total: 5 }, null)).status, 200);
+  assert.equal((await s.api("DELETE", `/zonas/${z}/lecturas`, { ...base, uuid: s.uuid(), sku: "701" }, null)).status, 200);
+  assert.deepEqual((await ver(z, b)).map((f) => [f.sku, Number(f.cantidad)]), [["703", 5]]);
 });
 
 test("TERMINADA: las zonas fijas son independientes entre sí y con los dos conteos", async () => {
@@ -108,7 +110,8 @@ test("TERMINADA: las zonas fijas son independientes entre sí y con los dos cont
   const [t1, t2] = b.terminadas.map((z) => z.id);
   await s.api("POST", `/zonas/${t1}/lecturas`, lectura(b, { sku: "717" }), null);
   await s.api("POST", `/zonas/${t1}/lecturas`, lectura(b, { sku: "717", conteo: 2, cantidad: 3 }), null);
-  await s.api("POST", `/zonas/${t2}/lecturas`, lectura(b, { sku: "639", referencia: "CI0105070042C" }), null);
+  await s.api("POST", `/zonas/${t2}/lecturas`,
+    lectura(b, { codigo: CODIGO_639, sku: "639", referencia: "CI0105070042C" }), null);
   assert.deepEqual((await ver(t1, b, 1)).map((f) => f.sku), ["717"]);
   assert.deepEqual((await ver(t1, b, 2)).map((f) => Number(f.cantidad)), [3]);
   assert.deepEqual((await ver(t2, b, 1)).map((f) => f.referencia), ["CI0105070042C"]);
@@ -117,11 +120,11 @@ test("TERMINADA: las zonas fijas son independientes entre sí y con los dos cont
 test("TERMINADA: exportar, comparar y reconteo separan por código y SKU", async () => {
   const b = await crearBase(s, "Terminada validador");
   const z = b.terminadas[3].id;
-  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { sku: "717", cantidad: 2 }), null);
-  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { sku: "639", referencia: "CI0105013042C" }), null);
-  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { sku: "717", conteo: 2, cantidad: 2 }), null);
-  await s.api("POST", `/zonas/${z}/lecturas`,
-    lectura(b, { sku: "639", referencia: "CI0105013042C", conteo: 2, cantidad: 4 }), null);
+  const ci = (extra) => lectura(b, { codigo: CI, ...extra });
+  await s.api("POST", `/zonas/${z}/lecturas`, ci({ sku: "701", cantidad: 2 }), null);
+  await s.api("POST", `/zonas/${z}/lecturas`, ci({ sku: "703" }), null);
+  await s.api("POST", `/zonas/${z}/lecturas`, ci({ sku: "701", conteo: 2, cantidad: 2 }), null);
+  await s.api("POST", `/zonas/${z}/lecturas`, ci({ sku: "703", conteo: 2, cantidad: 4 }), null);
   for (const n of [1, 2]) {
     const x = await s.api("GET", `/zonas/${z}/exportar?conteo=${n}`, undefined, null);
     const { filas } = await leerExcel(x.buffer, "CONTEO");
@@ -132,7 +135,7 @@ test("TERMINADA: exportar, comparar y reconteo separan por código y SKU", async
   assert.equal(c.status, 200, c.message);
   assert.equal(c.body.pendientes, 1);
   const v = (await s.api("GET", `/zonas/${z}/validacion`)).body;
-  assert.deepEqual(v.diferencias.map((d) => [d.codigo, d.sku, d.c1, d.c2]), [[CODIGO, "639", 1, 4]]);
+  assert.deepEqual(v.diferencias.map((d) => [d.codigo, d.sku, d.c1, d.c2]), [[CI, "703", 1, 4]]);
 });
 
 test("TERMINADA: escanear sin SKU crea un registro pendiente; releer suma en el mismo", async () => {
@@ -171,18 +174,10 @@ test("TERMINADA: escribir el SKU en la tabla trae la referencia y conserva la ca
   await s.api("POST", `/zonas/${z}/lecturas`, lectura(b), null);
   assert.deepEqual((await ver(z, b)).map((f) => [f.sku, Number(f.cantidad)]), [["717", 4]]);
 
-  // Corregir el SKU: varias referencias exige escoger.
-  const varias = await cambiar({ sku_anterior: "717", sku: "639" });
-  assert.equal(varias.status, 400);
-  const corregido = await cambiar({ sku_anterior: "717", sku: "639", referencia: "CI0105013042C" });
-  assert.equal(corregido.status, 200);
-  assert.deepEqual((await ver(z, b)).map((f) => [f.sku, f.referencia, Number(f.cantidad)]),
-    [["639", "CI0105013042C", 4]]);
-
-  // Reenviar el mismo cambio no lo aplica dos veces.
-  const id = s.uuid();
-  await s.api("PUT", `/zonas/${z}/lecturas/sku`, { ...fila, uuid: id, sku_anterior: "639", sku: "717" }, null);
-  await s.api("PUT", `/zonas/${z}/lecturas/sku`, { ...fila, uuid: id, sku_anterior: "639", sku: "717" }, null);
+  // Un SKU que existe pero no es de este código se rechaza y no cambia nada.
+  const ajeno = await cambiar({ sku_anterior: "717", sku: "639", referencia: "CI0105013042C" });
+  assert.equal(ajeno.status, 400);
+  assert.match(ajeno.message, /no está asociado al código de barras escaneado/);
   assert.deepEqual((await ver(z, b)).map((f) => [f.sku, Number(f.cantidad)]), [["717", 4]]);
   assert.equal((await s.api("GET", `/zonas/${z}/exportar?conteo=1`, undefined, null)).status, 200);
 });
@@ -202,4 +197,45 @@ test("TERMINADA: editar y borrar el registro pendiente; zona normal no acepta ca
   const r = await s.api("PUT", `/zonas/${normal}/lecturas/sku`,
     { ...fila, uuid: s.uuid(), sku_anterior: "717", sku: "639" }, null);
   assert.equal(r.status, 409);
+});
+
+test("TERMINADA: el SKU tiene que estar asociado al código base, sin importar la talla", async () => {
+  const consulta = (sku, codigo) => s.api("GET", `/catalogo/sku/${sku}?codigo=${codigo}`, undefined, null);
+  // 701 tiene dos referencias en el catálogo; para este código solo sirve la que empieza por CI0720010.
+  const r701 = await consulta("701", CI);
+  assert.equal(r701.status, 200);
+  assert.deepEqual(r701.body.referencias, ["CI0720010069P"]);
+  // Otra talla del mismo producto: mismo resultado.
+  for (const sku of ["701", "703", "711", "712", "721", "764"]) {
+    assert.equal((await consulta(sku, "CI072001044")).status, 200, sku);
+  }
+  const ajeno = await consulta("661", CI);
+  assert.equal(ajeno.status, 400);
+  assert.equal(ajeno.message,
+    "El SKU ingresado no está asociado al código de barras escaneado. Verifica el SKU e intenta nuevamente.");
+
+  const b = await crearBase(s, "Terminada asociado");
+  const z = b.terminadas[0].id;
+  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { codigo: CI, cantidad: 2 }), null);
+  const fila = { id_pareja: b.parejas[0].id, conteo: 1, codigo: CI };
+  const cambiar = (extra, id = s.uuid()) =>
+    s.api("PUT", `/zonas/${z}/lecturas/sku`, { ...fila, uuid: id, ...extra }, null);
+
+  // Sin saltarse la validación: ni en la tabla ni al registrar con el SKU escrito.
+  assert.equal((await cambiar({ sku_anterior: "", sku: "661" })).status, 400);
+  assert.equal((await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { codigo: CI, sku: "661" }), null)).status, 400);
+  assert.deepEqual((await ver(z, b)).map((f) => [f.sku, Number(f.cantidad)]), [["", 2]]);
+
+  // Reenviar el mismo cambio no lo aplica dos veces.
+  const id = s.uuid();
+  for (let i = 0; i < 2; i++) assert.equal((await cambiar({ sku_anterior: "", sku: "701" }, id)).status, 200);
+  assert.deepEqual((await ver(z, b)).map((f) => [f.sku, f.referencia, Number(f.cantidad)]),
+    [["701", "CI0720010069P", 2]]);
+
+  // Un código sin SKU asociados en el catálogo no deja escribir ninguno.
+  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { codigo: "ZZ9999940" }), null);
+  const sinCatalogo = await s.api("PUT", `/zonas/${z}/lecturas/sku`,
+    { ...fila, codigo: "ZZ9999940", uuid: s.uuid(), sku_anterior: "", sku: "701" }, null);
+  assert.equal(sinCatalogo.status, 400);
+  assert.match(sinCatalogo.message, /no tiene SKU asociados en el catálogo/);
 });

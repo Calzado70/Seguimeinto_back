@@ -38,7 +38,8 @@ rutaInvprod.get("/zonas/:id/lecturas", captura.listarLecturas);
 rutaInvprod.post("/zonas/:id/lecturas", captura.agregarLectura);
 rutaInvprod.put("/zonas/:id/lecturas", captura.editarLectura);
 rutaInvprod.put("/zonas/:id/lecturas/sku", captura.cambiarSku);
-rutaInvprod.delete("/zonas/:id/lecturas", admin, captura.borrarLectura);
+// Borrar un registro es como editarlo: no pide sesión y queda en auditoría.
+rutaInvprod.delete("/zonas/:id/lecturas", captura.borrarLectura);
 rutaInvprod.get("/zonas/:id/exportar", captura.exportarConteo);
 
 // Validador: solo administradores.

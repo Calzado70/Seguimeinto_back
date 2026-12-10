@@ -4,7 +4,7 @@ var _interopRequireDefault = require("@babel/runtime/helpers/interopRequireDefau
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.ESTADOS = void 0;
+exports.TALLA_MIN = exports.TALLA_MAX = exports.MENSAJE_TALLA = exports.ESTADOS = void 0;
 exports.agrupar = agrupar;
 exports.clave = void 0;
 exports.comparar = comparar;
@@ -12,6 +12,7 @@ exports.decimas = void 0;
 exports.normalizarCantidad = normalizarCantidad;
 exports.normalizarCodigo = normalizarCodigo;
 exports.resolver = resolver;
+exports.tallaValida = tallaValida;
 var _defineProperty2 = _interopRequireDefault(require("@babel/runtime/helpers/defineProperty"));
 var _toConsumableArray2 = _interopRequireDefault(require("@babel/runtime/helpers/toConsumableArray"));
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
@@ -37,6 +38,17 @@ var decimas = exports.decimas = function decimas(x) {
 };
 function normalizarCodigo(valor) {
   return String(valor !== null && valor !== void 0 ? valor : "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+// Los dos últimos dígitos del código de barras son la talla.
+var TALLA_MIN = exports.TALLA_MIN = 33;
+var TALLA_MAX = exports.TALLA_MAX = 48;
+var MENSAJE_TALLA = exports.MENSAJE_TALLA = "El c\xF3digo de barras no contiene una talla v\xE1lida. Solo se permiten tallas entre ".concat(TALLA_MIN, " y ").concat(TALLA_MAX, ".");
+
+/** true si el código termina en dos dígitos entre 33 y 48. */
+function tallaValida(codigo) {
+  var talla = String(codigo !== null && codigo !== void 0 ? codigo : "").slice(-2);
+  return String(codigo !== null && codigo !== void 0 ? codigo : "").length > 2 && /^\d{2}$/.test(talla) && Number(talla) >= TALLA_MIN && Number(talla) <= TALLA_MAX;
 }
 
 /** Devuelve null si está vacío. Lanza si no es un múltiplo de 0,5 desde 0. */

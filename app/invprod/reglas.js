@@ -18,6 +18,19 @@ export function normalizarCodigo(valor) {
   return String(valor ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
+// Los dos últimos dígitos del código de barras son la talla.
+export const TALLA_MIN = 33;
+export const TALLA_MAX = 48;
+export const MENSAJE_TALLA =
+  `El código de barras no contiene una talla válida. Solo se permiten tallas entre ${TALLA_MIN} y ${TALLA_MAX}.`;
+
+/** true si el código termina en dos dígitos entre 33 y 48. */
+export function tallaValida(codigo) {
+  const talla = String(codigo ?? "").slice(-2);
+  return String(codigo ?? "").length > 2 && /^\d{2}$/.test(talla)
+    && Number(talla) >= TALLA_MIN && Number(talla) <= TALLA_MAX;
+}
+
 /** Devuelve null si está vacío. Lanza si no es un múltiplo de 0,5 desde 0. */
 export function normalizarCantidad(valor) {
   const texto = String(valor ?? "").trim().replace(",", ".");
