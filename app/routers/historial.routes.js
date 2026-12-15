@@ -1,4 +1,4 @@
-/* Tu nueva firma */
+/* Gian ADSO */
 import { Router } from "express";
 import { consultarAuditoria, consultarHistorial } from "../controllers/controller.historial.js";
 import { verifyToken, verifyAdministrador } from "../middleware/oauth.js";

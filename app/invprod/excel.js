@@ -7,8 +7,13 @@ const COLUMNAS = {
   CONTEO: ["Pareja", "Conteo", "Zona", "sku", "Referencia", "Codigo", "Talla", "Cantidad", "Fecha"],
   RECONTEO: ["Código de barras", "SKU", "Talla", "Diferencia", "Cantidad"],
   FINAL: ["Código de barras", "SKU", "Talla", "Cantidad final validada"],
+  // Materia Prima: la unidad ocupa el lugar del SKU; no hay referencia.
+  CONTEO_MP: ["Pareja", "Conteo", "Zona", "Codigo", "Unidad", "Talla", "Cantidad", "Fecha"],
+  RECONTEO_MP: ["Código de barras", "Unidad", "Talla", "Diferencia", "Cantidad"],
+  FINAL_MP: ["Código de barras", "Unidad", "Talla", "Cantidad final validada"],
 };
-const TEXTO = new Set(["Pareja", "Conteo", "Zona", "sku", "SKU", "Referencia", "Codigo", "Código de barras", "Talla", "Fecha"]);
+const TEXTO = new Set(["Pareja", "Conteo", "Zona", "sku", "SKU", "Referencia", "Codigo", "Código de barras", "Talla",
+  "Fecha", "Unidad"]);
 
 function hojaNueva(nombre, columnas) {
   const libro = new ExcelJS.Workbook();
@@ -35,18 +40,20 @@ function marcar(libro, token) {
 
 const aBuffer = async (libro) => Buffer.from(await libro.xlsx.writeBuffer());
 
-export async function crearConteo({ token, filas }) {
-  const { libro, hoja } = hojaNueva("Inventario", COLUMNAS.CONTEO);
-  llenar(hoja, COLUMNAS.CONTEO, filas.map((f) => [
-    f.pareja, `Conteo ${f.conteo}`, f.zona, f.sku, f.referencia, f.codigo, f.talla, f.cantidad, f.fecha,
-  ]));
+export async function crearConteo({ token, filas, materia = false }) {
+  const columnas = materia ? COLUMNAS.CONTEO_MP : COLUMNAS.CONTEO;
+  const { libro, hoja } = hojaNueva("Inventario", columnas);
+  llenar(hoja, columnas, filas.map((f) => (materia
+    ? [f.pareja, `Conteo ${f.conteo}`, f.zona, f.codigo, f.sku, f.talla, f.cantidad, f.fecha]
+    : [f.pareja, `Conteo ${f.conteo}`, f.zona, f.sku, f.referencia, f.codigo, f.talla, f.cantidad, f.fecha])));
   marcar(libro, token);
   return aBuffer(libro);
 }
 
-export async function crearDiferencias({ token, filas }) {
-  const { libro, hoja } = hojaNueva("Reconteo", COLUMNAS.RECONTEO);
-  llenar(hoja, COLUMNAS.RECONTEO, filas.map((f) => [f.codigo, f.sku, f.talla, f.diferencia, null]));
+export async function crearDiferencias({ token, filas, materia = false }) {
+  const columnas = materia ? COLUMNAS.RECONTEO_MP : COLUMNAS.RECONTEO;
+  const { libro, hoja } = hojaNueva("Reconteo", columnas);
+  llenar(hoja, columnas, filas.map((f) => [f.codigo, f.sku, f.talla, f.diferencia, null]));
   for (let i = 2; i <= hoja.rowCount; i++) {
     const celda = hoja.getRow(i).getCell(5);
     celda.protection = { locked: false };
@@ -59,9 +66,10 @@ export async function crearDiferencias({ token, filas }) {
   return aBuffer(libro);
 }
 
-export async function crearFinal(filas) {
-  const { libro, hoja } = hojaNueva("Inventario OK", COLUMNAS.FINAL);
-  llenar(hoja, COLUMNAS.FINAL, filas.map((f) => [f.codigo, f.sku, f.talla, f.final]));
+export async function crearFinal(filas, materia = false) {
+  const columnas = materia ? COLUMNAS.FINAL_MP : COLUMNAS.FINAL;
+  const { libro, hoja } = hojaNueva("Inventario OK", columnas);
+  llenar(hoja, columnas, filas.map((f) => [f.codigo, f.sku, f.talla, f.final]));
   return aBuffer(libro);
 }
 
@@ -84,13 +92,13 @@ function textoFlexible(celda, donde) {
   return texto(celda, donde);
 }
 
-function numero(celda, donde) {
+function numero(celda, donde, tresDecimales) {
   const v = celda.value;
   if (v !== null && typeof v === "object" && !v.richText) {
     throw new Error(`${donde}: escribe solo un número, sin fórmulas.`);
   }
   try {
-    return normalizarCantidad(v?.richText ? texto(celda, donde) : v);
+    return normalizarCantidad(v?.richText ? texto(celda, donde) : v, tresDecimales);
   } catch (e) {
     throw new Error(`${donde}: ${e.message}`);
   }
@@ -133,8 +141,13 @@ export async function leer(buffer, tipo) {
     });
     if (vacia) continue;
     const t = (j) => (token ? texto : textoFlexible)(fila.getCell(j), `Fila ${i}, ${columnas[j - 1]}`);
-    const n = (j) => numero(fila.getCell(j), `Fila ${i}, ${columnas[j - 1]}`);
-    if (tipo === "CONTEO") {
+    const n = (j) => numero(fila.getCell(j), `Fila ${i}, ${columnas[j - 1]}`, tipo.endsWith("_MP"));
+    if (tipo === "CONTEO_MP") {
+      filas.push({
+        pareja: t(1), conteo: Number(t(2).replace("Conteo ", "")), zona: t(3), codigo: t(4),
+        sku: t(5), talla: t(6), cantidad: n(7), fecha: t(8),
+      });
+    } else if (tipo === "CONTEO") {
       filas.push({
         pareja: t(1), conteo: Number(t(2).replace("Conteo ", "")), zona: t(3), sku: t(4),
         referencia: t(5), codigo: t(6), talla: t(7), cantidad: n(8), fecha: t(9),

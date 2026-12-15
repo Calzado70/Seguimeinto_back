@@ -1,4 +1,4 @@
-/* Tu nueva firma */
+/* Gian ADSO */
 import { Router } from "express";
 import { listar, crear, modificar, eliminar } from "../controllers/controller.caracteristica";
 import { verifyToken, verifyAdministrador } from "../middleware/oauth";

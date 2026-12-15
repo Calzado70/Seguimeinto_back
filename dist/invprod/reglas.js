@@ -4,14 +4,15 @@ var _interopRequireDefault = require("@babel/runtime/helpers/interopRequireDefau
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.TALLA_MIN = exports.TALLA_MAX = exports.MENSAJE_TALLA = exports.ESTADOS = void 0;
+exports.UNIDADES = exports.TALLA_MIN = exports.TALLA_MAX = exports.MENSAJE_TALLA = exports.ESTADOS = void 0;
 exports.agrupar = agrupar;
 exports.clave = void 0;
 exports.comparar = comparar;
-exports.decimas = void 0;
+exports.milesimas = void 0;
 exports.normalizarCantidad = normalizarCantidad;
 exports.normalizarCodigo = normalizarCodigo;
 exports.resolver = resolver;
+exports.sumar = exports.restar = void 0;
 exports.tallaValida = tallaValida;
 var _defineProperty2 = _interopRequireDefault(require("@babel/runtime/helpers/defineProperty"));
 var _toConsumableArray2 = _interopRequireDefault(require("@babel/runtime/helpers/toConsumableArray"));
@@ -32,13 +33,23 @@ var ESTADOS = exports.ESTADOS = {
 };
 var CANTIDAD_MAXIMA = 1000000;
 
-// Se compara en décimas enteras: los decimales de JavaScript no son exactos.
-var decimas = exports.decimas = function decimas(x) {
-  return Math.round(Number(x) * 10);
+// Se compara en milésimas enteras: los decimales de JavaScript no son exactos.
+// Producción usa enteros o ,5; Materia Prima, hasta 3 decimales.
+var milesimas = exports.milesimas = function milesimas(x) {
+  return Math.round(Number(x) * 1000);
+};
+var sumar = exports.sumar = function sumar(a, b) {
+  return (milesimas(a) + milesimas(b)) / 1000;
+};
+var restar = exports.restar = function restar(a, b) {
+  return (milesimas(a) - milesimas(b)) / 1000;
 };
 function normalizarCodigo(valor) {
   return String(valor !== null && valor !== void 0 ? valor : "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
+
+// Materia Prima: unidades de medida permitidas.
+var UNIDADES = exports.UNIDADES = ["C24", "CM", "CM3", "DCM", "GAL", "GRS", "GURE", "KILO", "LT", "MM", "MTS", "PAQ", "PAR", "TON", "UND"];
 
 // Los dos últimos dígitos del código de barras son la talla.
 var TALLA_MIN = exports.TALLA_MIN = 33;
@@ -51,13 +62,21 @@ function tallaValida(codigo) {
   return String(codigo !== null && codigo !== void 0 ? codigo : "").length > 2 && /^\d{2}$/.test(talla) && Number(talla) >= TALLA_MIN && Number(talla) <= TALLA_MAX;
 }
 
-/** Devuelve null si está vacío. Lanza si no es un múltiplo de 0,5 desde 0. */
+/**
+ * Devuelve null si está vacío. Producción: entero o ,5. Materia Prima
+ * (`tresDecimales`): hasta 3 decimales.
+ */
 function normalizarCantidad(valor) {
+  var tresDecimales = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : false;
   var texto = String(valor !== null && valor !== void 0 ? valor : "").trim().replace(",", ".");
   if (texto === "") return null;
   if (!/^\d+(\.\d+)?$/.test(texto)) throw new Error("Cantidad inv\xE1lida: \"".concat(texto, "\"."));
   var n = Number(texto);
   if (n > CANTIDAD_MAXIMA) throw new Error("Cantidad demasiado grande: \"".concat(texto, "\"."));
+  if (tresDecimales) {
+    if (!/^\d+(\.\d{1,3})?$/.test(texto)) throw new Error("La cantidad \"".concat(texto, "\" tiene m\xE1s de 3 decimales."));
+    return n;
+  }
   if (!Number.isInteger(n * 2)) {
     throw new Error("La cantidad \"".concat(texto, "\" debe ser entera o terminar en ,5."));
   }
@@ -103,7 +122,7 @@ function agrupar(filas) {
         errores.push("El c\xF3digo ".concat(fila.codigo, " (SKU ").concat(fila.sku, ") tiene tallas distintas."));
         continue;
       }
-      previo.cantidad = (decimas(previo.cantidad) + decimas(fila.cantidad)) / 10;
+      previo.cantidad = sumar(previo.cantidad, fila.cantidad);
     }
   } catch (err) {
     _iterator.e(err);
@@ -147,7 +166,7 @@ function comparar(filas1, filas2) {
         talla: (a || b).talla,
         c1: c1,
         c2: c2,
-        diferencia: (decimas(c2) - decimas(c1)) / 10,
+        diferencia: restar(c2, c1),
         causa: null
       };
       if (a && b && producto.diferencia === 0) {
@@ -185,7 +204,7 @@ function resolver(diferencias, reconteo, reconteoAnterior) {
       var r = (_reconteo$get = reconteo.get(clave(p))) !== null && _reconteo$get !== void 0 ? _reconteo$get : null;
       var anterior = (_reconteoAnterior$get = reconteoAnterior.get(clave(p))) !== null && _reconteoAnterior$get !== void 0 ? _reconteoAnterior$get : null;
       var coincide = r !== null && [p.c1, p.c2, anterior].some(function (v) {
-        return v !== null && decimas(v) === decimas(r);
+        return v !== null && milesimas(v) === milesimas(r);
       });
       if (coincide) resueltas.push(_objectSpread(_objectSpread({}, p), {}, {
         "final": r

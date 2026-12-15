@@ -11,6 +11,7 @@ var _jsonwebtoken = _interopRequireDefault(require("jsonwebtoken"));
 var _oauth = require("../middleware/oauth.js");
 var captura = _interopRequireWildcard(require("../controllers/controller.invprod.captura.js"));
 var validador = _interopRequireWildcard(require("../controllers/controller.invprod.validador.js"));
+var administrador = _interopRequireWildcard(require("../controllers/controller.invprod.admin.js"));
 function _interopRequireWildcard(e, t) { if ("function" == typeof WeakMap) var r = new WeakMap(), n = new WeakMap(); return (_interopRequireWildcard = function _interopRequireWildcard(e, t) { if (!t && e && e.__esModule) return e; var o, i, f = { __proto__: null, "default": e }; if (null === e || "object" != _typeof(e) && "function" != typeof e) return f; if (o = t ? n : r) { if (o.has(e)) return o.get(e); o.set(e, f); } for (var _t in e) "default" !== _t && {}.hasOwnProperty.call(e, _t) && ((i = (o = Object.defineProperty) && Object.getOwnPropertyDescriptor(e, _t)) && (i.get || i.set) ? o(f, _t, i) : f[_t] = e[_t]); return f; })(e, t); }
 /* Gian Carlos ADSO */
 
@@ -63,4 +64,11 @@ rutaInvprod.get("/zonas/:id/diferencias.xlsx", admin, validador.descargarDiferen
 rutaInvprod.post("/zonas/:id/reconteo", admin, excel, validador.cargarReconteo);
 rutaInvprod.post("/zonas/:id/validar-reconteo", admin, validador.validarReconteo);
 rutaInvprod.get("/zonas/:id/final.xlsx", admin, validador.descargarFinal);
+
+// Administrador del Validador: solo administradores.
+rutaInvprod.get("/admin/inventarios", admin, administrador.listarInventarios);
+rutaInvprod.get("/admin/inventarios/:id/zonas", admin, administrador.listarZonas);
+rutaInvprod.get("/admin/inventarios/:id/historial", admin, administrador.historial);
+rutaInvprod.put("/admin/inventarios/:id/estado", admin, administrador.cambiarEstadoInventario);
+rutaInvprod.post("/admin/zonas/:id/reactivar", admin, administrador.reactivarZona);
 var _default = exports["default"] = rutaInvprod;

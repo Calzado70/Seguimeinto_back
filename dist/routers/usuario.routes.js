@@ -8,7 +8,7 @@ var _express = require("express");
 var _controller = require("../controllers/controller.usuario");
 var _oauth = require("../middleware/oauth");
 var _rateLimit = require("../middleware/rateLimit");
-/* Tu nueva firma */
+/* Gian ADSO */
 
 var rutausaurio = (0, _express.Router)();
 

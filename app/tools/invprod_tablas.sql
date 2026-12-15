@@ -3,7 +3,9 @@
 CREATE TABLE IF NOT EXISTS invprod_inventario (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nombre VARCHAR(100) NOT NULL UNIQUE,
+  tipo ENUM('PRODUCCION','MATERIA_PRIMA') NOT NULL DEFAULT 'PRODUCCION' COMMENT "MATERIA_PRIMA: unidad en sku, talla libre, 3 decimales",
   estado ENUM('ABIERTO','CERRADO') NOT NULL DEFAULT 'ABIERTO',
+  nota VARCHAR(500) NULL COMMENT "Motivo del ultimo cierre",
   id_usuario INT NOT NULL,
   fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -15,6 +17,7 @@ CREATE TABLE IF NOT EXISTS invprod_zona (
   tipo ENUM('NORMAL','TERMINADA') NOT NULL DEFAULT 'NORMAL' COMMENT "TERMINADA: fija, se digita el SKU",
   estado VARCHAR(40) NOT NULL DEFAULT 'Pendiente de conteos',
   ronda INT NOT NULL DEFAULT 0,
+  ronda_base INT NOT NULL DEFAULT 0 COMMENT "Ronda donde empieza la validacion actual",
   UNIQUE KEY uq_zona (id_inventario, nombre),
   FOREIGN KEY (id_inventario) REFERENCES invprod_inventario(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -38,7 +41,7 @@ CREATE TABLE IF NOT EXISTS invprod_lectura (
   sku VARCHAR(100) NOT NULL,
   referencia VARCHAR(150) NOT NULL,
   talla VARCHAR(10) NOT NULL,
-  cantidad DECIMAL(10,1) NOT NULL,
+  cantidad DECIMAL(12,3) NOT NULL,
   id_usuario INT NULL COMMENT "vacio: captura sin credenciales",
   fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_lectura (id_zona, conteo, id_pareja, codigo),
@@ -72,5 +75,21 @@ CREATE TABLE IF NOT EXISTS invprod_resultado (
   id_usuario INT NOT NULL,
   fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_resultado (id_zona, ronda),
+  FOREIGN KEY (id_zona) REFERENCES invprod_zona(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Historial del Administrador del Validador: cierres, reaperturas y zonas reactivadas.
+CREATE TABLE IF NOT EXISTS invprod_cambio (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  id_inventario INT NOT NULL,
+  id_zona INT NULL,
+  accion ENUM('CERRAR','ABRIR','REACTIVAR_ZONA') NOT NULL,
+  estado_antes VARCHAR(40) NOT NULL,
+  estado_despues VARCHAR(40) NOT NULL,
+  nota VARCHAR(500) NULL,
+  id_usuario INT NOT NULL,
+  fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_cambio (id_inventario, fecha),
+  FOREIGN KEY (id_inventario) REFERENCES invprod_inventario(id),
   FOREIGN KEY (id_zona) REFERENCES invprod_zona(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

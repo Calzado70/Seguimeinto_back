@@ -1,4 +1,4 @@
-/* Tu nueva firma */
+/* Gian ADSO */
 /**
  * Este es menajes de la consola
  * @module crt-mensajes-consola

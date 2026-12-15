@@ -7,7 +7,7 @@ exports["default"] = void 0;
 var _express = require("express");
 var _controllerHistorial = require("../controllers/controller.historial.js");
 var _oauth = require("../middleware/oauth.js");
-/* Tu nueva firma */
+/* Gian ADSO */
 
 var rutaHistorial = (0, _express.Router)();
 rutaHistorial.get("/historial", _oauth.verifyToken, _controllerHistorial.consultarHistorial);

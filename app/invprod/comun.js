@@ -43,6 +43,29 @@ export async function zonaBloqueada(con, id) {
   return zona;
 }
 
+export const MENSAJE_CERRADO =
+  "El inventario está cerrado. Un administrador debe reabrirlo desde el Administrador del Validador.";
+
+/**
+ * Lee y bloquea la zona, y exige que su inventario esté ABIERTO.
+ * El inventario se lee en modo compartido: un cierre al mismo tiempo espera.
+ */
+export async function zonaAbierta(con, id) {
+  const zona = await zonaBloqueada(con, id);
+  const [[inv]] = await con.query(
+    "SELECT estado FROM invprod_inventario WHERE id = ? LOCK IN SHARE MODE", [zona.id_inventario]);
+  if (inv?.estado !== "ABIERTO") throw new ErrorDatos(409, MENSAJE_CERRADO);
+  return zona;
+}
+
+/** true si la zona es de un inventario de Materia Prima. */
+export async function esMateriaPrima(con, idZona) {
+  const [[r]] = await con.query(
+    `SELECT i.tipo FROM invprod_zona z JOIN invprod_inventario i ON i.id = z.id_inventario WHERE z.id = ?`,
+    [idZona]);
+  return r?.tipo === "MATERIA_PRIMA";
+}
+
 /** Totales actuales por pareja, código y SKU de un conteo. */
 export async function filasConteo(con, idZona, conteo) {
   const [filas] = await con.query(

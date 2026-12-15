@@ -4,10 +4,12 @@ var _interopRequireDefault = require("@babel/runtime/helpers/interopRequireDefau
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.ErrorDatos = void 0;
+exports.MENSAJE_CERRADO = exports.ErrorDatos = void 0;
+exports.esMateriaPrima = esMateriaPrima;
 exports.filasConteo = filasConteo;
 exports.ruta = void 0;
 exports.transaccion = transaccion;
+exports.zonaAbierta = zonaAbierta;
 exports.zonaBloqueada = zonaBloqueada;
 var _regenerator = _interopRequireDefault(require("@babel/runtime/regenerator"));
 var _defineProperty2 = _interopRequireDefault(require("@babel/runtime/helpers/defineProperty"));
@@ -131,7 +133,6 @@ function _transaccion() {
 function zonaBloqueada(_x5, _x6) {
   return _zonaBloqueada.apply(this, arguments);
 }
-/** Totales actuales por pareja, código y SKU de un conteo. */
 function _zonaBloqueada() {
   _zonaBloqueada = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee3(con, id) {
     var _yield$con$query, _yield$con$query2, _yield$con$query2$, zona;
@@ -160,31 +161,99 @@ function _zonaBloqueada() {
   }));
   return _zonaBloqueada.apply(this, arguments);
 }
-function filasConteo(_x7, _x8, _x9) {
-  return _filasConteo.apply(this, arguments);
+var MENSAJE_CERRADO = exports.MENSAJE_CERRADO = "El inventario está cerrado. Un administrador debe reabrirlo desde el Administrador del Validador.";
+
+/**
+ * Lee y bloquea la zona, y exige que su inventario esté ABIERTO.
+ * El inventario se lee en modo compartido: un cierre al mismo tiempo espera.
+ */
+function zonaAbierta(_x7, _x8) {
+  return _zonaAbierta.apply(this, arguments);
 }
-function _filasConteo() {
-  _filasConteo = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee4(con, idZona, conteo) {
-    var _yield$con$query3, _yield$con$query4, filas;
+/** true si la zona es de un inventario de Materia Prima. */
+function _zonaAbierta() {
+  _zonaAbierta = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee4(con, id) {
+    var zona, _yield$con$query3, _yield$con$query4, _yield$con$query4$, inv;
     return _regenerator["default"].wrap(function (_context4) {
       while (1) switch (_context4.prev = _context4.next) {
         case 0:
           _context4.next = 1;
-          return con.query("SELECT p.nombre AS pareja, z.nombre AS zona, l.conteo, l.sku,\n            MAX(l.referencia) AS referencia, l.codigo, MAX(l.talla) AS talla,\n            SUM(l.cantidad) AS cantidad, DATE_FORMAT(MAX(l.fecha), '%Y-%m-%d') AS fecha\n     FROM invprod_lectura l\n     JOIN invprod_pareja p ON p.id = l.id_pareja\n     JOIN invprod_zona z ON z.id = l.id_zona\n     WHERE l.id_zona = ? AND l.conteo = ?\n     GROUP BY l.id_pareja, p.nombre, z.nombre, l.conteo, l.codigo, l.sku\n     HAVING SUM(l.cantidad) > 0\n     ORDER BY p.nombre, l.codigo, l.sku", [idZona, conteo]);
+          return zonaBloqueada(con, id);
         case 1:
+          zona = _context4.sent;
+          _context4.next = 2;
+          return con.query("SELECT estado FROM invprod_inventario WHERE id = ? LOCK IN SHARE MODE", [zona.id_inventario]);
+        case 2:
           _yield$con$query3 = _context4.sent;
           _yield$con$query4 = (0, _slicedToArray2["default"])(_yield$con$query3, 1);
-          filas = _yield$con$query4[0];
-          return _context4.abrupt("return", filas.map(function (f) {
+          _yield$con$query4$ = (0, _slicedToArray2["default"])(_yield$con$query4[0], 1);
+          inv = _yield$con$query4$[0];
+          if (!((inv === null || inv === void 0 ? void 0 : inv.estado) !== "ABIERTO")) {
+            _context4.next = 3;
+            break;
+          }
+          throw new ErrorDatos(409, MENSAJE_CERRADO);
+        case 3:
+          return _context4.abrupt("return", zona);
+        case 4:
+        case "end":
+          return _context4.stop();
+      }
+    }, _callee4);
+  }));
+  return _zonaAbierta.apply(this, arguments);
+}
+function esMateriaPrima(_x9, _x0) {
+  return _esMateriaPrima.apply(this, arguments);
+}
+/** Totales actuales por pareja, código y SKU de un conteo. */
+function _esMateriaPrima() {
+  _esMateriaPrima = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee5(con, idZona) {
+    var _yield$con$query5, _yield$con$query6, _yield$con$query6$, r;
+    return _regenerator["default"].wrap(function (_context5) {
+      while (1) switch (_context5.prev = _context5.next) {
+        case 0:
+          _context5.next = 1;
+          return con.query("SELECT i.tipo FROM invprod_zona z JOIN invprod_inventario i ON i.id = z.id_inventario WHERE z.id = ?", [idZona]);
+        case 1:
+          _yield$con$query5 = _context5.sent;
+          _yield$con$query6 = (0, _slicedToArray2["default"])(_yield$con$query5, 1);
+          _yield$con$query6$ = (0, _slicedToArray2["default"])(_yield$con$query6[0], 1);
+          r = _yield$con$query6$[0];
+          return _context5.abrupt("return", (r === null || r === void 0 ? void 0 : r.tipo) === "MATERIA_PRIMA");
+        case 2:
+        case "end":
+          return _context5.stop();
+      }
+    }, _callee5);
+  }));
+  return _esMateriaPrima.apply(this, arguments);
+}
+function filasConteo(_x1, _x10, _x11) {
+  return _filasConteo.apply(this, arguments);
+}
+function _filasConteo() {
+  _filasConteo = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee6(con, idZona, conteo) {
+    var _yield$con$query7, _yield$con$query8, filas;
+    return _regenerator["default"].wrap(function (_context6) {
+      while (1) switch (_context6.prev = _context6.next) {
+        case 0:
+          _context6.next = 1;
+          return con.query("SELECT p.nombre AS pareja, z.nombre AS zona, l.conteo, l.sku,\n            MAX(l.referencia) AS referencia, l.codigo, MAX(l.talla) AS talla,\n            SUM(l.cantidad) AS cantidad, DATE_FORMAT(MAX(l.fecha), '%Y-%m-%d') AS fecha\n     FROM invprod_lectura l\n     JOIN invprod_pareja p ON p.id = l.id_pareja\n     JOIN invprod_zona z ON z.id = l.id_zona\n     WHERE l.id_zona = ? AND l.conteo = ?\n     GROUP BY l.id_pareja, p.nombre, z.nombre, l.conteo, l.codigo, l.sku\n     HAVING SUM(l.cantidad) > 0\n     ORDER BY p.nombre, l.codigo, l.sku", [idZona, conteo]);
+        case 1:
+          _yield$con$query7 = _context6.sent;
+          _yield$con$query8 = (0, _slicedToArray2["default"])(_yield$con$query7, 1);
+          filas = _yield$con$query8[0];
+          return _context6.abrupt("return", filas.map(function (f) {
             return _objectSpread(_objectSpread({}, f), {}, {
               cantidad: Number(f.cantidad)
             });
           }));
         case 2:
         case "end":
-          return _context4.stop();
+          return _context6.stop();
       }
-    }, _callee4);
+    }, _callee6);
   }));
   return _filasConteo.apply(this, arguments);
 }

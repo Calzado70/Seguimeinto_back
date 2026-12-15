@@ -1,4 +1,4 @@
--- Tu nueva firma
+-- Gian ADSO
 -- ============================================================
 -- SKU informativo para la pantalla de transferencia
 -- Fuente: BASE DE DATOS STICKRES CODIGO DE BARRAS.xlsx

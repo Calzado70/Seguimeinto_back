@@ -3,7 +3,9 @@ import { randomUUID, createHash } from "node:crypto";
 import poolBetrost from "../config/mysql.db.js";
 import { success } from "../messages/browser.js";
 import { registrarAuditoria } from "../utils/auditoria.js";
-import { ErrorDatos, ruta, transaccion, zonaBloqueada, filasConteo } from "../invprod/comun.js";
+import {
+  ErrorDatos, ruta, transaccion, zonaBloqueada, zonaAbierta, filasConteo, esMateriaPrima,
+} from "../invprod/comun.js";
 import { ESTADOS, clave, comparar, resolver, normalizarCodigo } from "../invprod/reglas.js";
 import { crearDiferencias, crearFinal, leer } from "../invprod/excel.js";
 import { MIME_XLSX } from "./controller.invprod.captura.js";
@@ -14,6 +16,8 @@ const sha = (b) => createHash("sha256").update(b).digest("hex");
 const huella = (filas, campos) =>
   JSON.stringify(filas.map((f) => campos.map((c) => (typeof f[c] === "string" ? f[c].trim() : f[c]))).map((f) => JSON.stringify(f)).sort());
 const CAMPOS_CONTEO = ["pareja", "conteo", "zona", "sku", "referencia", "codigo", "talla", "cantidad", "fecha"];
+// Materia Prima: el Excel no lleva referencia; la unidad va en `sku`.
+const CAMPOS_CONTEO_MP = CAMPOS_CONTEO.filter((c) => c !== "referencia");
 const CAMPOS_DIF = ["codigo", "sku", "talla", "diferencia"];
 
 async function leerSubida(req, tipo) {
@@ -80,7 +84,7 @@ function filasExternas(filas, zona, n) {
 async function sinRepetir(con, zona, hash, idOrigen) {
   const [[r]] = await con.query(
     `SELECT id FROM invprod_archivo WHERE id_zona = ? AND sentido = 'CARGADO'
-     AND (sha256 = ? OR id_origen = ?) LIMIT 1`, [zona.id, hash, idOrigen]);
+     AND ronda = ? AND (sha256 = ? OR id_origen = ?) LIMIT 1`, [zona.id, zona.ronda, hash, idOrigen]);
   if (r) throw new ErrorDatos(409, "Este archivo ya fue cargado.");
 }
 
@@ -106,7 +110,7 @@ async function guardarResultado(con, req, zona, ronda, productos) {
   const estado = pendientes ? ESTADOS.DIFERENCIAS : ESTADOS.VALIDADO;
   await cambiarEstado(con, zona, estado, ronda);
   await registrarAuditoria(con, req, {
-    tabla: "invprod_resultado", accion: ronda === 0 ? "COMPARAR" : "VALIDAR_RECONTEO",
+    tabla: "invprod_resultado", accion: ronda === zona.ronda_base ? "COMPARAR" : "VALIDAR_RECONTEO",
     id_registro: zona.id, datos_despues: { ronda, productos: productos.length, pendientes },
   });
   return { estado, ronda, pendientes };
@@ -115,6 +119,7 @@ async function guardarResultado(con, req, zona, ronda, productos) {
 export const verValidacion = ruta(async (req, res) => {
   const [[zona]] = await poolBetrost.query("SELECT * FROM invprod_zona WHERE id = ?", [req.params.id]);
   if (!zona) throw new ErrorDatos(404, "La zona no existe.");
+  const mp = await esMateriaPrima(poolBetrost, zona.id);
   const productos = (await detalleActual(poolBetrost, zona)) || [];
   const diferencias = productos.filter((p) => p.final === null);
   const [archivos] = await poolBetrost.query(
@@ -122,16 +127,18 @@ export const verValidacion = ruta(async (req, res) => {
             (a.sentido = 'CARGADO' AND a.id_origen IS NULL AND a.tipo IN ('CONTEO_1','CONTEO_2')) AS externo
      FROM invprod_archivo a LEFT JOIN usuarios u ON u.id_usuario = a.id_usuario
      WHERE a.id_zona = ? ORDER BY a.id DESC`, [zona.id]);
-  const advertencias = productos.flatMap((p) => [
+  // En Materia Prima la talla es libre y no hay SKU: no se avisa.
+  const advertencias = mp ? [] : productos.flatMap((p) => [
     ...(p.sku === "N/A" ? [`${p.codigo}: no tiene SKU registrado.`] : []),
     ...(/^\d{2}$/.test(p.talla) ? [] : [`${p.codigo}: la talla "${p.talla}" no es un número.`]),
   ]);
   const cargado = (tipo, ronda) =>
     archivos.some((a) => a.tipo === tipo && a.ronda === ronda && a.sentido === "CARGADO");
   success(req, res, 200, {
-    estado: zona.estado, ronda: zona.ronda, archivos, diferencias, advertencias,
+    estado: zona.estado, ronda: zona.ronda, materia: mp, archivos, diferencias, advertencias,
     cargados: {
-      conteo1: cargado("CONTEO_1", 0), conteo2: cargado("CONTEO_2", 0),
+      // Una zona reactivada empieza en ronda_base: los conteos de antes quedan en el historial.
+      conteo1: cargado("CONTEO_1", zona.ronda_base), conteo2: cargado("CONTEO_2", zona.ronda_base),
       reconteo: cargado("RECONTEO", zona.ronda),
     },
     resumen: {
@@ -146,16 +153,19 @@ export const cargarConteo = ruta(async (req, res) => {
   const { n } = req.params;
   if (n !== "1" && n !== "2") throw new ErrorDatos(400, "El conteo debe ser 1 o 2.");
   const tipo = `CONTEO_${n}`;
-  const subida = await leerSubida(req, "CONTEO");
+  // Materia Prima solo acepta su propio Excel, siempre con la marca del sistema.
+  const mp = await esMateriaPrima(poolBetrost, req.params.id);
+  const subida = await leerSubida(req, mp ? "CONTEO_MP" : "CONTEO");
+  const campos = mp ? CAMPOS_CONTEO_MP : CAMPOS_CONTEO;
   const r = await transaccion(poolBetrost, async (con) => {
-    const zona = await zonaBloqueada(con, req.params.id);
+    const zona = await zonaAbierta(con, req.params.id);
     if (zona.estado !== ESTADOS.CONTEOS && zona.estado !== ESTADOS.VALIDACION) {
       throw new ErrorDatos(409, "La zona ya fue comparada. Los conteos no se pueden cambiar.");
     }
     let origen, filas, ignoradas = 0;
     if (subida.token) {
       origen = await origenValido(con, zona, subida.token, tipo);
-      if (huella(subida.filas, CAMPOS_CONTEO) !== huella(origen.filas, CAMPOS_CONTEO)) {
+      if (huella(subida.filas, campos) !== huella(origen.filas, campos)) {
         throw new ErrorDatos(400, "El archivo fue modificado después de exportarlo.");
       }
       filas = subida.filas;
@@ -166,7 +176,7 @@ export const cargarConteo = ruta(async (req, res) => {
     }
     await sinRepetir(con, zona, subida.hash, origen.id ?? 0);
     await guardarCarga(con, req, zona, { origen, tipo, hash: subida.hash, filas });
-    const otro = await ultimoCargado(con, zona.id, n === "1" ? "CONTEO_2" : "CONTEO_1", 0);
+    const otro = await ultimoCargado(con, zona.id, n === "1" ? "CONTEO_2" : "CONTEO_1", zona.ronda_base);
     await cambiarEstado(con, zona, otro ? ESTADOS.VALIDACION : ESTADOS.CONTEOS);
     return { productos: filas.length, ignoradas, externo: !subida.token };
   });
@@ -175,12 +185,12 @@ export const cargarConteo = ruta(async (req, res) => {
 
 export const compararConteos = ruta(async (req, res) => {
   const r = await transaccion(poolBetrost, async (con) => {
-    const zona = await zonaBloqueada(con, req.params.id);
+    const zona = await zonaAbierta(con, req.params.id);
     if (zona.estado === ESTADOS.CONTEOS) throw new ErrorDatos(409, "Carga primero los dos conteos.");
     if (zona.estado !== ESTADOS.VALIDACION) throw new ErrorDatos(409, "La zona ya fue comparada.");
     const cargas = [];
     for (const n of [1, 2]) {
-      const carga = await ultimoCargado(con, zona.id, `CONTEO_${n}`, 0);
+      const carga = await ultimoCargado(con, zona.id, `CONTEO_${n}`, zona.ronda_base);
       cargas.push(carga.filas);
       // Inventario Inicial no guarda lecturas aquí: no hay con qué compararlo.
       if (carga.id_origen === null) continue;
@@ -193,7 +203,7 @@ export const compararConteos = ruta(async (req, res) => {
     }
     const { iguales, diferencias, errores } = comparar(...cargas);
     if (errores.length) throw new ErrorDatos(400, errores.join(" "));
-    return guardarResultado(con, req, zona, 0, [
+    return guardarResultado(con, req, zona, zona.ronda_base, [
       ...iguales.map((p) => ({ ...p, reconteos: [], final: p.c1 })),
       ...diferencias.map((p) => ({ ...p, reconteos: [], final: null })),
     ]);
@@ -210,7 +220,7 @@ export const descargarDiferencias = ruta(async (req, res) => {
     const filas = (await detalleActual(con, zona)).filter((p) => p.final === null)
       .map(({ codigo, sku, talla, diferencia }) => ({ codigo, sku, talla, diferencia }));
     const token = randomUUID();
-    const archivo = await crearDiferencias({ token, filas });
+    const archivo = await crearDiferencias({ token, filas, materia: await esMateriaPrima(con, zona.id) });
     await con.query(
       `INSERT INTO invprod_archivo (token, id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)
        VALUES (?, ?, 'DIFERENCIAS', ?, 'EXPORTADO', ?, 'Diferencias.xlsx', ?, ?)`,
@@ -222,9 +232,10 @@ export const descargarDiferencias = ruta(async (req, res) => {
 });
 
 export const cargarReconteo = ruta(async (req, res) => {
-  const { token, filas, hash } = await leerSubida(req, "RECONTEO");
+  const mp = await esMateriaPrima(poolBetrost, req.params.id);
+  const { token, filas, hash } = await leerSubida(req, mp ? "RECONTEO_MP" : "RECONTEO");
   await transaccion(poolBetrost, async (con) => {
-    const zona = await zonaBloqueada(con, req.params.id);
+    const zona = await zonaAbierta(con, req.params.id);
     const origen = await origenValido(con, zona, token, "DIFERENCIAS");
     if (zona.estado !== ESTADOS.RECONTEO) throw new ErrorDatos(409, "La zona no espera un reconteo.");
     if (huella(filas, CAMPOS_DIF) !== huella(origen.filas, CAMPOS_DIF)) {
@@ -242,7 +253,7 @@ export const cargarReconteo = ruta(async (req, res) => {
 
 export const validarReconteo = ruta(async (req, res) => {
   const r = await transaccion(poolBetrost, async (con) => {
-    const zona = await zonaBloqueada(con, req.params.id);
+    const zona = await zonaAbierta(con, req.params.id);
     if (zona.estado !== ESTADOS.RECONTEO) throw new ErrorDatos(409, "La zona no espera un reconteo.");
     const carga = await ultimoCargado(con, zona.id, "RECONTEO", zona.ronda);
     if (!carga) throw new ErrorDatos(409, "Carga primero el archivo de reconteo.");
@@ -270,7 +281,7 @@ export const descargarFinal = ruta(async (req, res) => {
       throw new ErrorDatos(409, "La zona todavía no está validada.");
     }
     const filas = await detalleActual(con, zona);
-    const archivo = await crearFinal(filas);
+    const archivo = await crearFinal(filas, await esMateriaPrima(con, zona.id));
     await con.query(
       `INSERT INTO invprod_archivo (id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)
        VALUES (?, 'FINAL', ?, 'EXPORTADO', ?, 'Inventario_OK.xlsx', ?, ?)`,

@@ -1,4 +1,4 @@
-/* Tu nueva firma */
+/* Gian ADSO */
 import app from "./app.js";
 import { msjConsole, mensa } from "./messages/consola.js";
 

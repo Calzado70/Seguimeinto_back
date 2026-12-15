@@ -20,9 +20,13 @@ function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length)
 var COLUMNAS = {
   CONTEO: ["Pareja", "Conteo", "Zona", "sku", "Referencia", "Codigo", "Talla", "Cantidad", "Fecha"],
   RECONTEO: ["Código de barras", "SKU", "Talla", "Diferencia", "Cantidad"],
-  FINAL: ["Código de barras", "SKU", "Talla", "Cantidad final validada"]
+  FINAL: ["Código de barras", "SKU", "Talla", "Cantidad final validada"],
+  // Materia Prima: la unidad ocupa el lugar del SKU; no hay referencia.
+  CONTEO_MP: ["Pareja", "Conteo", "Zona", "Codigo", "Unidad", "Talla", "Cantidad", "Fecha"],
+  RECONTEO_MP: ["Código de barras", "Unidad", "Talla", "Diferencia", "Cantidad"],
+  FINAL_MP: ["Código de barras", "Unidad", "Talla", "Cantidad final validada"]
 };
-var TEXTO = new Set(["Pareja", "Conteo", "Zona", "sku", "SKU", "Referencia", "Codigo", "Código de barras", "Talla", "Fecha"]);
+var TEXTO = new Set(["Pareja", "Conteo", "Zona", "sku", "SKU", "Referencia", "Codigo", "Código de barras", "Talla", "Fecha", "Unidad"]);
 function hojaNueva(nombre, columnas) {
   var libro = new _exceljs["default"].Workbook();
   var hoja = libro.addWorksheet(nombre);
@@ -97,14 +101,15 @@ function crearConteo(_x2) {
 }
 function _crearConteo() {
   _crearConteo = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee2(_ref2) {
-    var token, filas, _hojaNueva, libro, hoja;
+    var token, filas, _ref2$materia, materia, columnas, _hojaNueva, libro, hoja;
     return _regenerator["default"].wrap(function (_context2) {
       while (1) switch (_context2.prev = _context2.next) {
         case 0:
-          token = _ref2.token, filas = _ref2.filas;
-          _hojaNueva = hojaNueva("Inventario", COLUMNAS.CONTEO), libro = _hojaNueva.libro, hoja = _hojaNueva.hoja;
-          llenar(hoja, COLUMNAS.CONTEO, filas.map(function (f) {
-            return [f.pareja, "Conteo ".concat(f.conteo), f.zona, f.sku, f.referencia, f.codigo, f.talla, f.cantidad, f.fecha];
+          token = _ref2.token, filas = _ref2.filas, _ref2$materia = _ref2.materia, materia = _ref2$materia === void 0 ? false : _ref2$materia;
+          columnas = materia ? COLUMNAS.CONTEO_MP : COLUMNAS.CONTEO;
+          _hojaNueva = hojaNueva("Inventario", columnas), libro = _hojaNueva.libro, hoja = _hojaNueva.hoja;
+          llenar(hoja, columnas, filas.map(function (f) {
+            return materia ? [f.pareja, "Conteo ".concat(f.conteo), f.zona, f.codigo, f.sku, f.talla, f.cantidad, f.fecha] : [f.pareja, "Conteo ".concat(f.conteo), f.zona, f.sku, f.referencia, f.codigo, f.talla, f.cantidad, f.fecha];
           }));
           marcar(libro, token);
           return _context2.abrupt("return", aBuffer(libro));
@@ -121,13 +126,14 @@ function crearDiferencias(_x3) {
 }
 function _crearDiferencias() {
   _crearDiferencias = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee3(_ref3) {
-    var token, filas, _hojaNueva2, libro, hoja, i, celda;
+    var token, filas, _ref3$materia, materia, columnas, _hojaNueva2, libro, hoja, i, celda;
     return _regenerator["default"].wrap(function (_context3) {
       while (1) switch (_context3.prev = _context3.next) {
         case 0:
-          token = _ref3.token, filas = _ref3.filas;
-          _hojaNueva2 = hojaNueva("Reconteo", COLUMNAS.RECONTEO), libro = _hojaNueva2.libro, hoja = _hojaNueva2.hoja;
-          llenar(hoja, COLUMNAS.RECONTEO, filas.map(function (f) {
+          token = _ref3.token, filas = _ref3.filas, _ref3$materia = _ref3.materia, materia = _ref3$materia === void 0 ? false : _ref3$materia;
+          columnas = materia ? COLUMNAS.RECONTEO_MP : COLUMNAS.RECONTEO;
+          _hojaNueva2 = hojaNueva("Reconteo", columnas), libro = _hojaNueva2.libro, hoja = _hojaNueva2.hoja;
+          llenar(hoja, columnas, filas.map(function (f) {
             return [f.codigo, f.sku, f.talla, f.diferencia, null];
           }));
           for (i = 2; i <= hoja.rowCount; i++) {
@@ -167,12 +173,19 @@ function crearFinal(_x4) {
 }
 function _crearFinal() {
   _crearFinal = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee4(filas) {
-    var _hojaNueva3, libro, hoja;
+    var materia,
+      columnas,
+      _hojaNueva3,
+      libro,
+      hoja,
+      _args4 = arguments;
     return _regenerator["default"].wrap(function (_context4) {
       while (1) switch (_context4.prev = _context4.next) {
         case 0:
-          _hojaNueva3 = hojaNueva("Inventario OK", COLUMNAS.FINAL), libro = _hojaNueva3.libro, hoja = _hojaNueva3.hoja;
-          llenar(hoja, COLUMNAS.FINAL, filas.map(function (f) {
+          materia = _args4.length > 1 && _args4[1] !== undefined ? _args4[1] : false;
+          columnas = materia ? COLUMNAS.FINAL_MP : COLUMNAS.FINAL;
+          _hojaNueva3 = hojaNueva("Inventario OK", columnas), libro = _hojaNueva3.libro, hoja = _hojaNueva3.hoja;
+          llenar(hoja, columnas, filas.map(function (f) {
             return [f.codigo, f.sku, f.talla, f["final"]];
           }));
           return _context4.abrupt("return", aBuffer(libro));
@@ -204,13 +217,13 @@ function textoFlexible(celda, donde) {
   if (v instanceof Date) return v.toISOString().slice(0, 10);
   return texto(celda, donde);
 }
-function numero(celda, donde) {
+function numero(celda, donde, tresDecimales) {
   var v = celda.value;
   if (v !== null && (0, _typeof2["default"])(v) === "object" && !v.richText) {
     throw new Error("".concat(donde, ": escribe solo un n\xFAmero, sin f\xF3rmulas."));
   }
   try {
-    return (0, _reglas.normalizarCantidad)(v !== null && v !== void 0 && v.richText ? texto(celda, donde) : v);
+    return (0, _reglas.normalizarCantidad)(v !== null && v !== void 0 && v.richText ? texto(celda, donde) : v, tresDecimales);
   } catch (e) {
     throw new Error("".concat(donde, ": ").concat(e.message));
   }
@@ -290,10 +303,27 @@ function _leer() {
                     return (token ? texto : textoFlexible)(fila.getCell(j), "Fila ".concat(i, ", ").concat(columnas[j - 1]));
                   };
                   n = function n(j) {
-                    return numero(fila.getCell(j), "Fila ".concat(i, ", ").concat(columnas[j - 1]));
+                    return numero(fila.getCell(j), "Fila ".concat(i, ", ").concat(columnas[j - 1]), tipo.endsWith("_MP"));
                   };
-                  if (!(tipo === "CONTEO")) {
+                  if (!(tipo === "CONTEO_MP")) {
                     _context5.next = 2;
+                    break;
+                  }
+                  filas.push({
+                    pareja: t(1),
+                    conteo: Number(t(2).replace("Conteo ", "")),
+                    zona: t(3),
+                    codigo: t(4),
+                    sku: t(5),
+                    talla: t(6),
+                    cantidad: n(7),
+                    fecha: t(8)
+                  });
+                  _context5.next = 5;
+                  break;
+                case 2:
+                  if (!(tipo === "CONTEO")) {
+                    _context5.next = 3;
                     break;
                   }
                   filas.push({
@@ -307,16 +337,16 @@ function _leer() {
                     cantidad: n(8),
                     fecha: t(9)
                   });
-                  _context5.next = 4;
+                  _context5.next = 5;
                   break;
-                case 2:
+                case 3:
                   d = fila.getCell(4).value;
                   if (!(typeof d !== "number")) {
-                    _context5.next = 3;
+                    _context5.next = 4;
                     break;
                   }
                   throw new Error("Fila ".concat(i, ", Diferencia: fue modificada."));
-                case 3:
+                case 4:
                   filas.push({
                     codigo: t(1),
                     sku: t(2),
@@ -324,7 +354,7 @@ function _leer() {
                     diferencia: d,
                     cantidad: n(5)
                   });
-                case 4:
+                case 5:
                 case "end":
                   return _context5.stop();
               }

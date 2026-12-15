@@ -1,4 +1,4 @@
--- Tu nueva firma
+-- Gian ADSO
 DROP PROCEDURE IF EXISTS `sp_consumo_terminada_proceso`;
 
 DELIMITER $$

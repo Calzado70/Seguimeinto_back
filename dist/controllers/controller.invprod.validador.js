@@ -35,13 +35,17 @@ var huella = function huella(filas, campos) {
   }).sort());
 };
 var CAMPOS_CONTEO = ["pareja", "conteo", "zona", "sku", "referencia", "codigo", "talla", "cantidad", "fecha"];
+// Materia Prima: el Excel no lleva referencia; la unidad va en `sku`.
+var CAMPOS_CONTEO_MP = CAMPOS_CONTEO.filter(function (c) {
+  return c !== "referencia";
+});
 var CAMPOS_DIF = ["codigo", "sku", "talla", "diferencia"];
 function leerSubida(_x, _x2) {
   return _leerSubida.apply(this, arguments);
 }
 function _leerSubida() {
   _leerSubida = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee12(req, tipo) {
-    var _t3, _t4, _t5, _t6;
+    var _t9, _t0, _t1, _t10;
     return _regenerator["default"].wrap(function (_context12) {
       while (1) switch (_context12.prev = _context12.next) {
         case 0:
@@ -52,19 +56,19 @@ function _leerSubida() {
           throw new _comun.ErrorDatos(400, "Selecciona un archivo Excel (.xlsx).");
         case 1:
           _context12.prev = 1;
-          _t3 = _objectSpread;
-          _t4 = _objectSpread;
-          _t5 = {};
+          _t9 = _objectSpread;
+          _t0 = _objectSpread;
+          _t1 = {};
           _context12.next = 2;
           return (0, _excel.leer)(req.body, tipo);
         case 2:
-          return _context12.abrupt("return", _t3(_t4(_t5, _context12.sent), {}, {
+          return _context12.abrupt("return", _t9(_t0(_t1, _context12.sent), {}, {
             hash: sha(req.body)
           }));
         case 3:
           _context12.prev = 3;
-          _t6 = _context12["catch"](1);
-          throw new _comun.ErrorDatos(400, _t6.message);
+          _t10 = _context12["catch"](1);
+          throw new _comun.ErrorDatos(400, _t10.message);
         case 4:
         case "end":
           return _context12.stop();
@@ -227,7 +231,7 @@ function _sinRepetir() {
       while (1) switch (_context16.prev = _context16.next) {
         case 0:
           _context16.next = 1;
-          return con.query("SELECT id FROM invprod_archivo WHERE id_zona = ? AND sentido = 'CARGADO'\n     AND (sha256 = ? OR id_origen = ?) LIMIT 1", [zona.id, hash, idOrigen]);
+          return con.query("SELECT id FROM invprod_archivo WHERE id_zona = ? AND sentido = 'CARGADO'\n     AND ronda = ? AND (sha256 = ? OR id_origen = ?) LIMIT 1", [zona.id, zona.ronda, hash, idOrigen]);
         case 1:
           _yield$con$query7 = _context16.sent;
           _yield$con$query8 = (0, _slicedToArray2["default"])(_yield$con$query7, 1);
@@ -308,7 +312,7 @@ function _guardarResultado() {
           _context18.next = 3;
           return (0, _auditoria.registrarAuditoria)(con, req, {
             tabla: "invprod_resultado",
-            accion: ronda === 0 ? "COMPARAR" : "VALIDAR_RECONTEO",
+            accion: ronda === zona.ronda_base ? "COMPARAR" : "VALIDAR_RECONTEO",
             id_registro: zona.id,
             datos_despues: {
               ronda: ronda,
@@ -332,7 +336,7 @@ function _guardarResultado() {
 }
 var verValidacion = exports.verValidacion = (0, _comun.ruta)(/*#__PURE__*/function () {
   var _ref2 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee(req, res) {
-    var _yield$poolBetrost$qu, _yield$poolBetrost$qu2, _yield$poolBetrost$qu3, zona, productos, diferencias, _yield$poolBetrost$qu4, _yield$poolBetrost$qu5, archivos, advertencias, cargado, _t;
+    var _yield$poolBetrost$qu, _yield$poolBetrost$qu2, _yield$poolBetrost$qu3, zona, mp, productos, diferencias, _yield$poolBetrost$qu4, _yield$poolBetrost$qu5, archivos, advertencias, cargado, _t;
     return _regenerator["default"].wrap(function (_context) {
       while (1) switch (_context.prev = _context.next) {
         case 0:
@@ -350,26 +354,31 @@ var verValidacion = exports.verValidacion = (0, _comun.ruta)(/*#__PURE__*/functi
           throw new _comun.ErrorDatos(404, "La zona no existe.");
         case 2:
           _context.next = 3;
-          return detalleActual(_mysqlDb["default"], zona);
+          return (0, _comun.esMateriaPrima)(_mysqlDb["default"], zona.id);
         case 3:
+          mp = _context.sent;
+          _context.next = 4;
+          return detalleActual(_mysqlDb["default"], zona);
+        case 4:
           _t = _context.sent;
           if (_t) {
-            _context.next = 4;
+            _context.next = 5;
             break;
           }
           _t = [];
-        case 4:
+        case 5:
           productos = _t;
           diferencias = productos.filter(function (p) {
             return p["final"] === null;
           });
-          _context.next = 5;
+          _context.next = 6;
           return _mysqlDb["default"].query("SELECT a.tipo, a.ronda, a.sentido, a.fecha, u.nombre AS usuario,\n            (a.sentido = 'CARGADO' AND a.id_origen IS NULL AND a.tipo IN ('CONTEO_1','CONTEO_2')) AS externo\n     FROM invprod_archivo a LEFT JOIN usuarios u ON u.id_usuario = a.id_usuario\n     WHERE a.id_zona = ? ORDER BY a.id DESC", [zona.id]);
-        case 5:
+        case 6:
           _yield$poolBetrost$qu4 = _context.sent;
           _yield$poolBetrost$qu5 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu4, 1);
           archivos = _yield$poolBetrost$qu5[0];
-          advertencias = productos.flatMap(function (p) {
+          // En Materia Prima la talla es libre y no hay SKU: no se avisa.
+          advertencias = mp ? [] : productos.flatMap(function (p) {
             return [].concat((0, _toConsumableArray2["default"])(p.sku === "N/A" ? ["".concat(p.codigo, ": no tiene SKU registrado.")] : []), (0, _toConsumableArray2["default"])(/^\d{2}$/.test(p.talla) ? [] : ["".concat(p.codigo, ": la talla \"").concat(p.talla, "\" no es un n\xFAmero.")]));
           });
           cargado = function cargado(tipo, ronda) {
@@ -380,12 +389,14 @@ var verValidacion = exports.verValidacion = (0, _comun.ruta)(/*#__PURE__*/functi
           (0, _browser.success)(req, res, 200, {
             estado: zona.estado,
             ronda: zona.ronda,
+            materia: mp,
             archivos: archivos,
             diferencias: diferencias,
             advertencias: advertencias,
             cargados: {
-              conteo1: cargado("CONTEO_1", 0),
-              conteo2: cargado("CONTEO_2", 0),
+              // Una zona reactivada empieza en ronda_base: los conteos de antes quedan en el historial.
+              conteo1: cargado("CONTEO_1", zona.ronda_base),
+              conteo2: cargado("CONTEO_2", zona.ronda_base),
               reconteo: cargado("RECONTEO", zona.ronda)
             },
             resumen: {
@@ -394,7 +405,7 @@ var verValidacion = exports.verValidacion = (0, _comun.ruta)(/*#__PURE__*/functi
               conDiferencia: diferencias.length
             }
           });
-        case 6:
+        case 7:
         case "end":
           return _context.stop();
       }
@@ -406,7 +417,7 @@ var verValidacion = exports.verValidacion = (0, _comun.ruta)(/*#__PURE__*/functi
 }());
 var cargarConteo = exports.cargarConteo = (0, _comun.ruta)(/*#__PURE__*/function () {
   var _ref3 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee3(req, res) {
-    var n, tipo, subida, r;
+    var n, tipo, mp, subida, campos, r;
     return _regenerator["default"].wrap(function (_context3) {
       while (1) switch (_context3.prev = _context3.next) {
         case 0:
@@ -417,12 +428,17 @@ var cargarConteo = exports.cargarConteo = (0, _comun.ruta)(/*#__PURE__*/function
           }
           throw new _comun.ErrorDatos(400, "El conteo debe ser 1 o 2.");
         case 1:
-          tipo = "CONTEO_".concat(n);
+          tipo = "CONTEO_".concat(n); // Materia Prima solo acepta su propio Excel, siempre con la marca del sistema.
           _context3.next = 2;
-          return leerSubida(req, "CONTEO");
+          return (0, _comun.esMateriaPrima)(_mysqlDb["default"], req.params.id);
         case 2:
-          subida = _context3.sent;
+          mp = _context3.sent;
           _context3.next = 3;
+          return leerSubida(req, mp ? "CONTEO_MP" : "CONTEO");
+        case 3:
+          subida = _context3.sent;
+          campos = mp ? CAMPOS_CONTEO_MP : CAMPOS_CONTEO;
+          _context3.next = 4;
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref4 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee2(con) {
               var _origen$id;
@@ -431,7 +447,7 @@ var cargarConteo = exports.cargarConteo = (0, _comun.ruta)(/*#__PURE__*/function
                 while (1) switch (_context2.prev = _context2.next) {
                   case 0:
                     _context2.next = 1;
-                    return (0, _comun.zonaBloqueada)(con, req.params.id);
+                    return (0, _comun.zonaAbierta)(con, req.params.id);
                   case 1:
                     zona = _context2.sent;
                     if (!(zona.estado !== _reglas.ESTADOS.CONTEOS && zona.estado !== _reglas.ESTADOS.VALIDACION)) {
@@ -449,7 +465,7 @@ var cargarConteo = exports.cargarConteo = (0, _comun.ruta)(/*#__PURE__*/function
                     return origenValido(con, zona, subida.token, tipo);
                   case 3:
                     origen = _context2.sent;
-                    if (!(huella(subida.filas, CAMPOS_CONTEO) !== huella(origen.filas, CAMPOS_CONTEO))) {
+                    if (!(huella(subida.filas, campos) !== huella(origen.filas, campos))) {
                       _context2.next = 4;
                       break;
                     }
@@ -479,7 +495,7 @@ var cargarConteo = exports.cargarConteo = (0, _comun.ruta)(/*#__PURE__*/function
                     });
                   case 8:
                     _context2.next = 9;
-                    return ultimoCargado(con, zona.id, n === "1" ? "CONTEO_2" : "CONTEO_1", 0);
+                    return ultimoCargado(con, zona.id, n === "1" ? "CONTEO_2" : "CONTEO_1", zona.ronda_base);
                   case 9:
                     otro = _context2.sent;
                     _context2.next = 10;
@@ -500,10 +516,10 @@ var cargarConteo = exports.cargarConteo = (0, _comun.ruta)(/*#__PURE__*/function
               return _ref4.apply(this, arguments);
             };
           }());
-        case 3:
+        case 4:
           r = _context3.sent;
           (0, _browser.success)(req, res, 200, r);
-        case 4:
+        case 5:
         case "end":
           return _context3.stop();
       }
@@ -527,7 +543,7 @@ var compararConteos = exports.compararConteos = (0, _comun.ruta)(/*#__PURE__*/fu
                 while (1) switch (_context4.prev = _context4.next) {
                   case 0:
                     _context4.next = 1;
-                    return (0, _comun.zonaBloqueada)(con, req.params.id);
+                    return (0, _comun.zonaAbierta)(con, req.params.id);
                   case 1:
                     zona = _context4.sent;
                     if (!(zona.estado === _reglas.ESTADOS.CONTEOS)) {
@@ -551,7 +567,7 @@ var compararConteos = exports.compararConteos = (0, _comun.ruta)(/*#__PURE__*/fu
                     }
                     n = _arr[_i];
                     _context4.next = 5;
-                    return ultimoCargado(con, zona.id, "CONTEO_".concat(n), 0);
+                    return ultimoCargado(con, zona.id, "CONTEO_".concat(n), zona.ronda_base);
                   case 5:
                     carga = _context4.sent;
                     cargas.push(carga.filas);
@@ -584,7 +600,7 @@ var compararConteos = exports.compararConteos = (0, _comun.ruta)(/*#__PURE__*/fu
                     }
                     throw new _comun.ErrorDatos(400, errores.join(" "));
                   case 10:
-                    return _context4.abrupt("return", guardarResultado(con, req, zona, 0, [].concat((0, _toConsumableArray2["default"])(iguales.map(function (p) {
+                    return _context4.abrupt("return", guardarResultado(con, req, zona, zona.ronda_base, [].concat((0, _toConsumableArray2["default"])(iguales.map(function (p) {
                       return _objectSpread(_objectSpread({}, p), {}, {
                         reconteos: [],
                         "final": p.c1
@@ -627,7 +643,7 @@ var descargarDiferencias = exports.descargarDiferencias = (0, _comun.ruta)(/*#__
           _context7.next = 1;
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref8 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee6(con) {
-              var zona, filas, token, archivo;
+              var zona, filas, token, archivo, _t2, _t3, _t4, _t5;
               return _regenerator["default"].wrap(function (_context6) {
                 while (1) switch (_context6.prev = _context6.next) {
                   case 0:
@@ -659,21 +675,29 @@ var descargarDiferencias = exports.descargarDiferencias = (0, _comun.ruta)(/*#__
                       };
                     });
                     token = (0, _nodeCrypto.randomUUID)();
+                    _t2 = _excel.crearDiferencias;
+                    _t3 = token;
+                    _t4 = filas;
                     _context6.next = 4;
-                    return (0, _excel.crearDiferencias)({
-                      token: token,
-                      filas: filas
-                    });
+                    return (0, _comun.esMateriaPrima)(con, zona.id);
                   case 4:
-                    archivo = _context6.sent;
+                    _t5 = _context6.sent;
                     _context6.next = 5;
-                    return con.query("INSERT INTO invprod_archivo (token, id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)\n       VALUES (?, ?, 'DIFERENCIAS', ?, 'EXPORTADO', ?, 'Diferencias.xlsx', ?, ?)", [token, zona.id, zona.ronda, sha(archivo), JSON.stringify(filas), req.user.id_usuario]);
+                    return _t2({
+                      token: _t3,
+                      filas: _t4,
+                      materia: _t5
+                    });
                   case 5:
+                    archivo = _context6.sent;
                     _context6.next = 6;
-                    return cambiarEstado(con, zona, _reglas.ESTADOS.RECONTEO);
+                    return con.query("INSERT INTO invprod_archivo (token, id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)\n       VALUES (?, ?, 'DIFERENCIAS', ?, 'EXPORTADO', ?, 'Diferencias.xlsx', ?, ?)", [token, zona.id, zona.ronda, sha(archivo), JSON.stringify(filas), req.user.id_usuario]);
                   case 6:
-                    return _context6.abrupt("return", archivo);
+                    _context6.next = 7;
+                    return cambiarEstado(con, zona, _reglas.ESTADOS.RECONTEO);
                   case 7:
+                    return _context6.abrupt("return", archivo);
+                  case 8:
                   case "end":
                     return _context6.stop();
                 }
@@ -698,26 +722,30 @@ var descargarDiferencias = exports.descargarDiferencias = (0, _comun.ruta)(/*#__
 }());
 var cargarReconteo = exports.cargarReconteo = (0, _comun.ruta)(/*#__PURE__*/function () {
   var _ref0 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee9(req, res) {
-    var _yield$leerSubida, token, filas, hash;
+    var mp, _yield$leerSubida, token, filas, hash;
     return _regenerator["default"].wrap(function (_context9) {
       while (1) switch (_context9.prev = _context9.next) {
         case 0:
           _context9.next = 1;
-          return leerSubida(req, "RECONTEO");
+          return (0, _comun.esMateriaPrima)(_mysqlDb["default"], req.params.id);
         case 1:
+          mp = _context9.sent;
+          _context9.next = 2;
+          return leerSubida(req, mp ? "RECONTEO_MP" : "RECONTEO");
+        case 2:
           _yield$leerSubida = _context9.sent;
           token = _yield$leerSubida.token;
           filas = _yield$leerSubida.filas;
           hash = _yield$leerSubida.hash;
-          _context9.next = 2;
+          _context9.next = 3;
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref1 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee8(con) {
-              var zona, origen, _t2;
+              var zona, origen, _t6;
               return _regenerator["default"].wrap(function (_context8) {
                 while (1) switch (_context8.prev = _context8.next) {
                   case 0:
                     _context8.next = 1;
-                    return (0, _comun.zonaBloqueada)(con, req.params.id);
+                    return (0, _comun.zonaAbierta)(con, req.params.id);
                   case 1:
                     zona = _context8.sent;
                     _context8.next = 2;
@@ -739,17 +767,17 @@ var cargarReconteo = exports.cargarReconteo = (0, _comun.ruta)(/*#__PURE__*/func
                     _context8.next = 5;
                     return sinRepetir(con, zona, hash, 0);
                   case 5:
-                    _t2 = req.query.reemplazar !== "1";
-                    if (!_t2) {
+                    _t6 = req.query.reemplazar !== "1";
+                    if (!_t6) {
                       _context8.next = 7;
                       break;
                     }
                     _context8.next = 6;
                     return ultimoCargado(con, zona.id, "RECONTEO", zona.ronda);
                   case 6:
-                    _t2 = _context8.sent;
+                    _t6 = _context8.sent;
                   case 7:
-                    if (!_t2) {
+                    if (!_t6) {
                       _context8.next = 8;
                       break;
                     }
@@ -772,11 +800,11 @@ var cargarReconteo = exports.cargarReconteo = (0, _comun.ruta)(/*#__PURE__*/func
               return _ref1.apply(this, arguments);
             };
           }());
-        case 2:
+        case 3:
           (0, _browser.success)(req, res, 200, {
             productos: filas.length
           });
-        case 3:
+        case 4:
         case "end":
           return _context9.stop();
       }
@@ -800,7 +828,7 @@ var validarReconteo = exports.validarReconteo = (0, _comun.ruta)(/*#__PURE__*/fu
                 while (1) switch (_context0.prev = _context0.next) {
                   case 0:
                     _context0.next = 1;
-                    return (0, _comun.zonaBloqueada)(con, req.params.id);
+                    return (0, _comun.zonaAbierta)(con, req.params.id);
                   case 1:
                     zona = _context0.sent;
                     if (!(zona.estado !== _reglas.ESTADOS.RECONTEO)) {
@@ -877,7 +905,7 @@ var descargarFinal = exports.descargarFinal = (0, _comun.ruta)(/*#__PURE__*/func
           _context11.next = 1;
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref13 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee10(con) {
-              var zona, filas, archivo;
+              var zona, filas, archivo, _t7, _t8;
               return _regenerator["default"].wrap(function (_context10) {
                 while (1) switch (_context10.prev = _context10.next) {
                   case 0:
@@ -895,15 +923,20 @@ var descargarFinal = exports.descargarFinal = (0, _comun.ruta)(/*#__PURE__*/func
                     return detalleActual(con, zona);
                   case 3:
                     filas = _context10.sent;
+                    _t7 = _excel.crearFinal;
+                    _t8 = filas;
                     _context10.next = 4;
-                    return (0, _excel.crearFinal)(filas);
+                    return (0, _comun.esMateriaPrima)(con, zona.id);
                   case 4:
-                    archivo = _context10.sent;
                     _context10.next = 5;
-                    return con.query("INSERT INTO invprod_archivo (id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)\n       VALUES (?, 'FINAL', ?, 'EXPORTADO', ?, 'Inventario_OK.xlsx', ?, ?)", [zona.id, zona.ronda, sha(archivo), JSON.stringify(filas), req.user.id_usuario]);
+                    return _t7(_t8, _context10.sent);
                   case 5:
-                    return _context10.abrupt("return", archivo);
+                    archivo = _context10.sent;
+                    _context10.next = 6;
+                    return con.query("INSERT INTO invprod_archivo (id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)\n       VALUES (?, 'FINAL', ?, 'EXPORTADO', ?, 'Inventario_OK.xlsx', ?, ?)", [zona.id, zona.ronda, sha(archivo), JSON.stringify(filas), req.user.id_usuario]);
                   case 6:
+                    return _context10.abrupt("return", archivo);
+                  case 7:
                   case "end":
                     return _context10.stop();
                 }

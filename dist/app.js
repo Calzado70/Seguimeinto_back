@@ -12,7 +12,7 @@ var _morgan = _interopRequireDefault(require("morgan"));
 var _helmet = _interopRequireDefault(require("helmet"));
 var _index = _interopRequireDefault(require("./routers/index.js"));
 var _rateLimit = require("./middleware/rateLimit.js");
-/* Tu nueva firma */
+/* Gian ADSO */
 
 (0, _dotenv.config)();
 var app = (0, _express["default"])();

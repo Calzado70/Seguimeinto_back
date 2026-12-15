@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { verifyToken, verifyAdministrador } from "../middleware/oauth.js";
 import * as captura from "../controllers/controller.invprod.captura.js";
 import * as validador from "../controllers/controller.invprod.validador.js";
+import * as administrador from "../controllers/controller.invprod.admin.js";
 
 const rutaInvprod = Router();
 const admin = [verifyToken, verifyAdministrador];
@@ -51,5 +52,12 @@ rutaInvprod.get("/zonas/:id/diferencias.xlsx", admin, validador.descargarDiferen
 rutaInvprod.post("/zonas/:id/reconteo", admin, excel, validador.cargarReconteo);
 rutaInvprod.post("/zonas/:id/validar-reconteo", admin, validador.validarReconteo);
 rutaInvprod.get("/zonas/:id/final.xlsx", admin, validador.descargarFinal);
+
+// Administrador del Validador: solo administradores.
+rutaInvprod.get("/admin/inventarios", admin, administrador.listarInventarios);
+rutaInvprod.get("/admin/inventarios/:id/zonas", admin, administrador.listarZonas);
+rutaInvprod.get("/admin/inventarios/:id/historial", admin, administrador.historial);
+rutaInvprod.put("/admin/inventarios/:id/estado", admin, administrador.cambiarEstadoInventario);
+rutaInvprod.post("/admin/zonas/:id/reactivar", admin, administrador.reactivarZona);
 
 export default rutaInvprod;

@@ -1,4 +1,4 @@
-/* Tu nueva firma */
+/* Gian ADSO */
 /* Identidad de sesión para los triggers de inventario (Fase 4.3).
  *
  * Los triggers `tr_inventario_historial*` deducen quién movió el stock

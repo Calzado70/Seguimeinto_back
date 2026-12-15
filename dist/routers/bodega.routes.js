@@ -7,7 +7,7 @@ exports["default"] = void 0;
 var _express = require("express");
 var _controller = require("../controllers/controller.bodega");
 var _oauth = require("../middleware/oauth");
-/* Tu nueva firma */
+/* Gian ADSO */
 
 var rutaBodega = (0, _express.Router)();
 

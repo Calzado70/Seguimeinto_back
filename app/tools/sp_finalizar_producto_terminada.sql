@@ -1,4 +1,4 @@
--- Tu nueva firma
+-- Gian ADSO
 DROP PROCEDURE IF EXISTS `sp_finalizar_producto_terminada`;
 
 DELIMITER $$

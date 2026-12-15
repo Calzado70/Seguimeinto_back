@@ -7,7 +7,7 @@ exports["default"] = void 0;
 var _express = require("express");
 var _controller = require("../controllers/controller.importacion");
 var _oauth = require("../middleware/oauth");
-/* Tu nueva firma */
+/* Gian ADSO */
 
 var rutaImportacion = (0, _express.Router)();
 rutaImportacion.get("/catalogos", _oauth.verifyToken, _oauth.verifyAdministrador, _controller.catalogos);

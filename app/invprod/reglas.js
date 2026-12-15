@@ -11,12 +11,18 @@ export const ESTADOS = {
 
 const CANTIDAD_MAXIMA = 1000000;
 
-// Se compara en décimas enteras: los decimales de JavaScript no son exactos.
-export const decimas = (x) => Math.round(Number(x) * 10);
+// Se compara en milésimas enteras: los decimales de JavaScript no son exactos.
+// Producción usa enteros o ,5; Materia Prima, hasta 3 decimales.
+export const milesimas = (x) => Math.round(Number(x) * 1000);
+export const sumar = (a, b) => (milesimas(a) + milesimas(b)) / 1000;
+export const restar = (a, b) => (milesimas(a) - milesimas(b)) / 1000;
 
 export function normalizarCodigo(valor) {
   return String(valor ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
+
+// Materia Prima: unidades de medida permitidas.
+export const UNIDADES = ["C24", "CM", "CM3", "DCM", "GAL", "GRS", "GURE", "KILO", "LT", "MM", "MTS", "PAQ", "PAR", "TON", "UND"];
 
 // Los dos últimos dígitos del código de barras son la talla.
 export const TALLA_MIN = 33;
@@ -31,13 +37,20 @@ export function tallaValida(codigo) {
     && Number(talla) >= TALLA_MIN && Number(talla) <= TALLA_MAX;
 }
 
-/** Devuelve null si está vacío. Lanza si no es un múltiplo de 0,5 desde 0. */
-export function normalizarCantidad(valor) {
+/**
+ * Devuelve null si está vacío. Producción: entero o ,5. Materia Prima
+ * (`tresDecimales`): hasta 3 decimales.
+ */
+export function normalizarCantidad(valor, tresDecimales = false) {
   const texto = String(valor ?? "").trim().replace(",", ".");
   if (texto === "") return null;
   if (!/^\d+(\.\d+)?$/.test(texto)) throw new Error(`Cantidad inválida: "${texto}".`);
   const n = Number(texto);
   if (n > CANTIDAD_MAXIMA) throw new Error(`Cantidad demasiado grande: "${texto}".`);
+  if (tresDecimales) {
+    if (!/^\d+(\.\d{1,3})?$/.test(texto)) throw new Error(`La cantidad "${texto}" tiene más de 3 decimales.`);
+    return n;
+  }
   if (!Number.isInteger(n * 2)) {
     throw new Error(`La cantidad "${texto}" debe ser entera o terminar en ,5.`);
   }
@@ -76,7 +89,7 @@ export function agrupar(filas) {
       errores.push(`El código ${fila.codigo} (SKU ${fila.sku}) tiene tallas distintas.`);
       continue;
     }
-    previo.cantidad = (decimas(previo.cantidad) + decimas(fila.cantidad)) / 10;
+    previo.cantidad = sumar(previo.cantidad, fila.cantidad);
   }
   return { productos, errores };
 }
@@ -103,7 +116,7 @@ export function comparar(filas1, filas2) {
     const c2 = b ? b.cantidad : 0;
     const producto = {
       codigo, sku, talla: (a || b).talla, c1, c2,
-      diferencia: (decimas(c2) - decimas(c1)) / 10, causa: null,
+      diferencia: restar(c2, c1), causa: null,
     };
     if (a && b && producto.diferencia === 0) {
       iguales.push(producto);
@@ -126,7 +139,7 @@ export function resolver(diferencias, reconteo, reconteoAnterior) {
     const r = reconteo.get(clave(p)) ?? null;
     const anterior = reconteoAnterior.get(clave(p)) ?? null;
     const coincide =
-      r !== null && [p.c1, p.c2, anterior].some((v) => v !== null && decimas(v) === decimas(r));
+      r !== null && [p.c1, p.c2, anterior].some((v) => v !== null && milesimas(v) === milesimas(r));
     if (coincide) resueltas.push({ ...p, final: r });
     else pendientes.push({ ...p, reconteo: r });
   }

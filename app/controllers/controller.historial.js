@@ -1,4 +1,4 @@
-/* Tu nueva firma */
+/* Gian ADSO */
 import poolBetrost from "../config/mysql.db";
 import { success, error } from "../messages/browser.js";
 import {

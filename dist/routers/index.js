@@ -15,7 +15,7 @@ var _catalogoRoutes = _interopRequireDefault(require("./catalogo.routes.js"));
 var _regcaracteristicaRoutes = _interopRequireDefault(require("./regcaracteristica.routes.js"));
 var _importacionRoutes = _interopRequireDefault(require("./importacion.routes.js"));
 var _invprodRoutes = _interopRequireDefault(require("./invprod.routes.js"));
-/* Tu nueva firma */
+/* Gian ADSO */
 
 var ruta = (0, _express.Router)();
 ruta.use("/user", _usuarioRoutes["default"]);

@@ -1,4 +1,4 @@
-/* Tu nueva firma */
+/* Gian ADSO */
 /* Escritura de la tabla `auditoria` (Fase 4.3).
  *
  * La auditoría se escribe desde la aplicación y no desde triggers, porque
