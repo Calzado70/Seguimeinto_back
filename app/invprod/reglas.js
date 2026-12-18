@@ -21,8 +21,9 @@ export function normalizarCodigo(valor) {
   return String(valor ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 }
 
-// Materia Prima: unidades de medida permitidas.
-export const UNIDADES = ["C24", "CM", "CM3", "DCM", "GAL", "GRS", "GURE", "KILO", "LT", "MM", "MTS", "PAQ", "PAR", "TON", "UND"];
+// Materia Prima: unidades para corregir la UM Compra, escritas como en el catálogo
+// (KG, MT y GALON; antes KILO, MTS y GAL). Se suman las que traiga el catálogo.
+export const UNIDADES = ["C24", "CM", "CM3", "DCM", "GALON", "GRS", "GURE", "KG", "LT", "MM", "MT", "PAQ", "PAR", "ROLLO", "TON", "UND"];
 
 // Los dos últimos dígitos del código de barras son la talla.
 export const TALLA_MIN = 33;

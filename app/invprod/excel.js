@@ -7,13 +7,15 @@ const COLUMNAS = {
   CONTEO: ["Pareja", "Conteo", "Zona", "sku", "Referencia", "Codigo", "Talla", "Cantidad", "Fecha"],
   RECONTEO: ["Código de barras", "SKU", "Talla", "Diferencia", "Cantidad"],
   FINAL: ["Código de barras", "SKU", "Talla", "Cantidad final validada"],
-  // Materia Prima: la unidad ocupa el lugar del SKU; no hay referencia.
-  CONTEO_MP: ["Pareja", "Conteo", "Zona", "Codigo", "Unidad", "Talla", "Cantidad", "Fecha"],
+  // Materia Prima: la UM ocupa el lugar del SKU.
+  CONTEO_MP: ["Pareja", "Conteo", "Zona", "Codigo", "Referencia", "Descripción", "Talla", "UM Compra", "Cantidad", "Fecha"],
+  // Conteos exportados antes de tener catálogo: todavía se pueden cargar.
+  CONTEO_MP_ANTES: ["Pareja", "Conteo", "Zona", "Codigo", "Unidad", "Talla", "Cantidad", "Fecha"],
   RECONTEO_MP: ["Código de barras", "Unidad", "Talla", "Diferencia", "Cantidad"],
-  FINAL_MP: ["Código de barras", "Unidad", "Talla", "Cantidad final validada"],
+  FINAL_MP: ["Código de barras", "Referencia", "Descripción", "Talla", "UM Compra", "Cantidad final validada"],
 };
 const TEXTO = new Set(["Pareja", "Conteo", "Zona", "sku", "SKU", "Referencia", "Codigo", "Código de barras", "Talla",
-  "Fecha", "Unidad"]);
+  "Fecha", "Unidad", "Descripción", "UM Compra"]);
 
 function hojaNueva(nombre, columnas) {
   const libro = new ExcelJS.Workbook();
@@ -44,7 +46,7 @@ export async function crearConteo({ token, filas, materia = false }) {
   const columnas = materia ? COLUMNAS.CONTEO_MP : COLUMNAS.CONTEO;
   const { libro, hoja } = hojaNueva("Inventario", columnas);
   llenar(hoja, columnas, filas.map((f) => (materia
-    ? [f.pareja, `Conteo ${f.conteo}`, f.zona, f.codigo, f.sku, f.talla, f.cantidad, f.fecha]
+    ? [f.pareja, `Conteo ${f.conteo}`, f.zona, f.codigo, f.referencia, f.descripcion, f.talla, f.sku, f.cantidad, f.fecha]
     : [f.pareja, `Conteo ${f.conteo}`, f.zona, f.sku, f.referencia, f.codigo, f.talla, f.cantidad, f.fecha])));
   marcar(libro, token);
   return aBuffer(libro);
@@ -69,7 +71,9 @@ export async function crearDiferencias({ token, filas, materia = false }) {
 export async function crearFinal(filas, materia = false) {
   const columnas = materia ? COLUMNAS.FINAL_MP : COLUMNAS.FINAL;
   const { libro, hoja } = hojaNueva("Inventario OK", columnas);
-  llenar(hoja, columnas, filas.map((f) => [f.codigo, f.sku, f.talla, f.final]));
+  llenar(hoja, columnas, filas.map((f) => (materia
+    ? [f.codigo, f.referencia, f.descripcion, f.talla, f.sku, f.final]
+    : [f.codigo, f.sku, f.talla, f.final])));
   return aBuffer(libro);
 }
 
@@ -122,8 +126,9 @@ export async function leer(buffer, tipo) {
     throw new Error("El archivo no fue generado por Inventario Producción.");
   }
   const hoja = libro.worksheets.find((h) => h.name !== "_meta");
-  const columnas = COLUMNAS[tipo];
   if (!hoja) throw new Error("El archivo no tiene datos.");
+  if (tipo === "CONTEO_MP" && hoja.getRow(1).getCell(5).value === "Unidad") tipo = "CONTEO_MP_ANTES";
+  const columnas = COLUMNAS[tipo];
   columnas.forEach((c, i) => {
     let titulo = "";
     try { titulo = texto(hoja.getRow(1).getCell(i + 1), "Título"); } catch { /* no coincide */ }
@@ -141,8 +146,13 @@ export async function leer(buffer, tipo) {
     });
     if (vacia) continue;
     const t = (j) => (token ? texto : textoFlexible)(fila.getCell(j), `Fila ${i}, ${columnas[j - 1]}`);
-    const n = (j) => numero(fila.getCell(j), `Fila ${i}, ${columnas[j - 1]}`, tipo.endsWith("_MP"));
+    const n = (j) => numero(fila.getCell(j), `Fila ${i}, ${columnas[j - 1]}`, tipo.includes("_MP"));
     if (tipo === "CONTEO_MP") {
+      filas.push({
+        pareja: t(1), conteo: Number(t(2).replace("Conteo ", "")), zona: t(3), codigo: t(4),
+        referencia: t(5), descripcion: t(6), talla: t(7), sku: t(8), cantidad: n(9), fecha: t(10),
+      });
+    } else if (tipo === "CONTEO_MP_ANTES") {
       filas.push({
         pareja: t(1), conteo: Number(t(2).replace("Conteo ", "")), zona: t(3), codigo: t(4),
         sku: t(5), talla: t(6), cantidad: n(7), fecha: t(8),

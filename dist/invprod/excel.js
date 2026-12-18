@@ -21,12 +21,14 @@ var COLUMNAS = {
   CONTEO: ["Pareja", "Conteo", "Zona", "sku", "Referencia", "Codigo", "Talla", "Cantidad", "Fecha"],
   RECONTEO: ["Código de barras", "SKU", "Talla", "Diferencia", "Cantidad"],
   FINAL: ["Código de barras", "SKU", "Talla", "Cantidad final validada"],
-  // Materia Prima: la unidad ocupa el lugar del SKU; no hay referencia.
-  CONTEO_MP: ["Pareja", "Conteo", "Zona", "Codigo", "Unidad", "Talla", "Cantidad", "Fecha"],
+  // Materia Prima: la UM ocupa el lugar del SKU.
+  CONTEO_MP: ["Pareja", "Conteo", "Zona", "Codigo", "Referencia", "Descripción", "Talla", "UM Compra", "Cantidad", "Fecha"],
+  // Conteos exportados antes de tener catálogo: todavía se pueden cargar.
+  CONTEO_MP_ANTES: ["Pareja", "Conteo", "Zona", "Codigo", "Unidad", "Talla", "Cantidad", "Fecha"],
   RECONTEO_MP: ["Código de barras", "Unidad", "Talla", "Diferencia", "Cantidad"],
-  FINAL_MP: ["Código de barras", "Unidad", "Talla", "Cantidad final validada"]
+  FINAL_MP: ["Código de barras", "Referencia", "Descripción", "Talla", "UM Compra", "Cantidad final validada"]
 };
-var TEXTO = new Set(["Pareja", "Conteo", "Zona", "sku", "SKU", "Referencia", "Codigo", "Código de barras", "Talla", "Fecha", "Unidad"]);
+var TEXTO = new Set(["Pareja", "Conteo", "Zona", "sku", "SKU", "Referencia", "Codigo", "Código de barras", "Talla", "Fecha", "Unidad", "Descripción", "UM Compra"]);
 function hojaNueva(nombre, columnas) {
   var libro = new _exceljs["default"].Workbook();
   var hoja = libro.addWorksheet(nombre);
@@ -109,7 +111,7 @@ function _crearConteo() {
           columnas = materia ? COLUMNAS.CONTEO_MP : COLUMNAS.CONTEO;
           _hojaNueva = hojaNueva("Inventario", columnas), libro = _hojaNueva.libro, hoja = _hojaNueva.hoja;
           llenar(hoja, columnas, filas.map(function (f) {
-            return materia ? [f.pareja, "Conteo ".concat(f.conteo), f.zona, f.codigo, f.sku, f.talla, f.cantidad, f.fecha] : [f.pareja, "Conteo ".concat(f.conteo), f.zona, f.sku, f.referencia, f.codigo, f.talla, f.cantidad, f.fecha];
+            return materia ? [f.pareja, "Conteo ".concat(f.conteo), f.zona, f.codigo, f.referencia, f.descripcion, f.talla, f.sku, f.cantidad, f.fecha] : [f.pareja, "Conteo ".concat(f.conteo), f.zona, f.sku, f.referencia, f.codigo, f.talla, f.cantidad, f.fecha];
           }));
           marcar(libro, token);
           return _context2.abrupt("return", aBuffer(libro));
@@ -186,7 +188,7 @@ function _crearFinal() {
           columnas = materia ? COLUMNAS.FINAL_MP : COLUMNAS.FINAL;
           _hojaNueva3 = hojaNueva("Inventario OK", columnas), libro = _hojaNueva3.libro, hoja = _hojaNueva3.hoja;
           llenar(hoja, columnas, filas.map(function (f) {
-            return [f.codigo, f.sku, f.talla, f["final"]];
+            return materia ? [f.codigo, f.referencia, f.descripcion, f.talla, f.sku, f["final"]] : [f.codigo, f.sku, f.talla, f["final"]];
           }));
           return _context4.abrupt("return", aBuffer(libro));
         case 1:
@@ -266,13 +268,14 @@ function _leer() {
           hoja = libro.worksheets.find(function (h) {
             return h.name !== "_meta";
           });
-          columnas = COLUMNAS[tipo];
           if (hoja) {
             _context6.next = 6;
             break;
           }
           throw new Error("El archivo no tiene datos.");
         case 6:
+          if (tipo === "CONTEO_MP" && hoja.getRow(1).getCell(5).value === "Unidad") tipo = "CONTEO_MP_ANTES";
+          columnas = COLUMNAS[tipo];
           columnas.forEach(function (c, i) {
             var titulo = "";
             try {
@@ -303,10 +306,29 @@ function _leer() {
                     return (token ? texto : textoFlexible)(fila.getCell(j), "Fila ".concat(i, ", ").concat(columnas[j - 1]));
                   };
                   n = function n(j) {
-                    return numero(fila.getCell(j), "Fila ".concat(i, ", ").concat(columnas[j - 1]), tipo.endsWith("_MP"));
+                    return numero(fila.getCell(j), "Fila ".concat(i, ", ").concat(columnas[j - 1]), tipo.includes("_MP"));
                   };
                   if (!(tipo === "CONTEO_MP")) {
                     _context5.next = 2;
+                    break;
+                  }
+                  filas.push({
+                    pareja: t(1),
+                    conteo: Number(t(2).replace("Conteo ", "")),
+                    zona: t(3),
+                    codigo: t(4),
+                    referencia: t(5),
+                    descripcion: t(6),
+                    talla: t(7),
+                    sku: t(8),
+                    cantidad: n(9),
+                    fecha: t(10)
+                  });
+                  _context5.next = 6;
+                  break;
+                case 2:
+                  if (!(tipo === "CONTEO_MP_ANTES")) {
+                    _context5.next = 3;
                     break;
                   }
                   filas.push({
@@ -319,11 +341,11 @@ function _leer() {
                     cantidad: n(7),
                     fecha: t(8)
                   });
-                  _context5.next = 5;
+                  _context5.next = 6;
                   break;
-                case 2:
+                case 3:
                   if (!(tipo === "CONTEO")) {
-                    _context5.next = 3;
+                    _context5.next = 4;
                     break;
                   }
                   filas.push({
@@ -337,16 +359,16 @@ function _leer() {
                     cantidad: n(8),
                     fecha: t(9)
                   });
-                  _context5.next = 5;
+                  _context5.next = 6;
                   break;
-                case 3:
+                case 4:
                   d = fila.getCell(4).value;
                   if (!(typeof d !== "number")) {
-                    _context5.next = 4;
+                    _context5.next = 5;
                     break;
                   }
                   throw new Error("Fila ".concat(i, ", Diferencia: fue modificada."));
-                case 4:
+                case 5:
                   filas.push({
                     codigo: t(1),
                     sku: t(2),
@@ -354,7 +376,7 @@ function _leer() {
                     diferencia: d,
                     cantidad: n(5)
                   });
-                case 5:
+                case 6:
                 case "end":
                   return _context5.stop();
               }

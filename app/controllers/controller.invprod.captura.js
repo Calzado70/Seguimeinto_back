@@ -7,14 +7,16 @@ import {
   ErrorDatos, ruta, transaccion, zonaBloqueada, zonaAbierta, filasConteo, esMateriaPrima,
 } from "../invprod/comun.js";
 import {
-  ESTADOS, sumar, restar, normalizarCantidad, normalizarCodigo, tallaValida, MENSAJE_TALLA, UNIDADES,
+  ESTADOS, sumar, restar, normalizarCantidad, normalizarCodigo, tallaValida, MENSAJE_TALLA,
 } from "../invprod/reglas.js";
 import { crearConteo } from "../invprod/excel.js";
+import { NA, infoMateria, guardarProductoManual, lecturasMateria, filasConteoMateria } from "../invprod/materia.js";
 
 // Zonas fijas: no se renombran ni se borran. Se reconocen por la columna
 // `tipo`, no por el nombre, para que una zona creada con un nombre parecido
 // no cambie de comportamiento.
 export const ZONAS_TERMINADAS = ["TERMINADA 1", "TERMINADA 2", "TERMINADA 3", "TERMINADA 4"];
+const ZONAS_MATERIA = ["A1", "A2", "A3", "A4"]; // iniciales: el administrador puede cambiarlas
 const PAREJAS = Array.from({ length: 12 }, (_, i) => `Pareja ${i + 1}`);
 const TABLAS = { zonas: "invprod_zona", parejas: "invprod_pareja" };
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -52,11 +54,11 @@ export const crearInventario = ruta(async (req, res) => {
   const id = await transaccion(poolBetrost, async (con) => {
     const [r] = await con.query(
       "INSERT INTO invprod_inventario (nombre, tipo, id_usuario) VALUES (?, ?, ?)", [nombre, tipo, req.user.id_usuario]);
-    // Las zonas TERMINADA son de Producción. En Materia Prima el administrador crea las ubicaciones.
-    if (tipo === "PRODUCCION") {
-      await con.query("INSERT INTO invprod_zona (id_inventario, nombre, tipo) VALUES ?",
-        [ZONAS_TERMINADAS.map((z) => [r.insertId, z, "TERMINADA"])]);
-    }
+    // Las zonas TERMINADA son de Producción.
+    const zonas = tipo === "PRODUCCION"
+      ? ZONAS_TERMINADAS.map((z) => [r.insertId, z, "TERMINADA"])
+      : ZONAS_MATERIA.map((z) => [r.insertId, z, "NORMAL"]);
+    await con.query("INSERT INTO invprod_zona (id_inventario, nombre, tipo) VALUES ?", [zonas]);
     await con.query("INSERT INTO invprod_pareja (id_inventario, nombre) VALUES ?",
       [PAREJAS.map((p) => [r.insertId, p])]);
     await registrarAuditoria(con, req, {
@@ -130,6 +132,12 @@ function conteoValido(valor) {
 
 export const listarLecturas = ruta(async (req, res) => {
   const conteo = conteoValido(req.query.conteo);
+  if (await esMateriaPrima(poolBetrost, req.params.id)) {
+    const [[zona]] = await poolBetrost.query(
+      "SELECT id, id_inventario FROM invprod_zona WHERE id = ?", [req.params.id]);
+    return success(req, res, 200,
+      await lecturasMateria(poolBetrost, zona, conteo, Number(req.query.id_pareja) || 0));
+  }
   const [filas] = await poolBetrost.query(
     `SELECT codigo, sku, MAX(referencia) AS referencia, MAX(talla) AS talla,
             SUM(cantidad) AS cantidad, MAX(fecha) AS fecha
@@ -261,24 +269,10 @@ async function skuDeLaFila(con, req, { zona, conteo, pareja, codigo, sumar }) {
   return ultima ? ultima.sku : "";
 }
 
-function unidadValida(valor) {
-  const unidad = String(valor ?? "").trim().toUpperCase();
-  if (!unidad) throw new ErrorDatos(400, "Selecciona la unidad de medida.");
-  if (!UNIDADES.includes(unidad)) throw new ErrorDatos(400, `La unidad ${unidad} no es válida.`);
-  return unidad;
-}
-
-/** Materia Prima: la talla es opcional y libre. */
-function tallaLibre(valor) {
-  const talla = String(valor ?? "").trim().toUpperCase();
-  if (talla.length > 10) throw new ErrorDatos(400, "La talla admite máximo 10 caracteres.");
-  return talla || "N/A";
-}
-
 /**
  * `calcular(actual)` devuelve cuánto sumar a la cantidad que ya hay.
- * Materia Prima (`mp`): la unidad ocupa el lugar del SKU y es fija por código
- * en todo el inventario; la talla es libre y no hay regla de 33 a 48.
+ * Materia Prima (`mp`): el producto es el código; referencia, descripción, talla
+ * y UM salen del catálogo (o N/A) y no hay regla de talla de 33 a 48.
  */
 async function guardarLectura(req, calcular, accion, mp = false) {
   const { uuid, id_pareja } = req.body;
@@ -288,7 +282,6 @@ async function guardarLectura(req, calcular, accion, mp = false) {
   if (codigo.length < 3 || codigo.length > 50) throw new ErrorDatos(400, "El código no es válido.");
   // Solo al registrar: editar o borrar un registro que ya existe sigue permitido.
   if (!mp && !accion && !tallaValida(codigo)) throw new ErrorDatos(400, MENSAJE_TALLA);
-  const unidad = mp ? unidadValida(req.body.unidad) : null;
 
   return transaccion(poolBetrost, async (con) => {
     const zona = await zonaAbierta(con, req.params.id);
@@ -306,21 +299,9 @@ async function guardarLectura(req, calcular, accion, mp = false) {
 
     // Zona normal: el producto es el código. Zona TERMINADA: código + SKU digitado.
     let sku = null;
-    if (mp) sku = unidad;
-    else if (terminada) sku = await skuDeLaFila(con, req, { zona, conteo, pareja, codigo, sumar: !accion });
-    const porSku = mp || terminada;
-    if (mp && !accion) {
-      const [[otra]] = await con.query(
-        `SELECT l.sku FROM invprod_lectura l JOIN invprod_zona z ON z.id = l.id_zona
-         WHERE z.id_inventario = ? AND l.codigo = ? AND l.sku <> ?
-         GROUP BY l.sku HAVING SUM(l.cantidad) > 0 LIMIT 1`, [zona.id_inventario, codigo, unidad]);
-      if (otra) {
-        throw new ErrorDatos(409,
-          `El código ${codigo} ya se contó en ${otra.sku} en este inventario. Usa esa unidad.`);
-      }
-    }
-    const filtro = porSku ? " AND sku = ?" : "";
-    const clave = [zona.id, conteo, pareja.id, codigo, ...(porSku ? [sku] : [])];
+    if (terminada) sku = await skuDeLaFila(con, req, { zona, conteo, pareja, codigo, sumar: !accion });
+    const filtro = terminada ? " AND sku = ?" : "";
+    const clave = [zona.id, conteo, pareja.id, codigo, ...(terminada ? [sku] : [])];
     const [[{ total }]] = await con.query(
       `SELECT COALESCE(SUM(cantidad), 0) AS total FROM invprod_lectura
        WHERE id_zona = ? AND conteo = ? AND id_pareja = ? AND codigo = ?${filtro}`, clave);
@@ -328,15 +309,22 @@ async function guardarLectura(req, calcular, accion, mp = false) {
     const [[anterior]] = await con.query(
       `SELECT sku, referencia, talla FROM invprod_lectura
        WHERE id_zona = ? AND codigo = ?${filtro} ORDER BY id LIMIT 1`,
-      [zona.id, codigo, ...(porSku ? [sku] : [])]);
+      [zona.id, codigo, ...(terminada ? [sku] : [])]);
 
     let producto;
     if (mp) {
-      const talla = tallaLibre(req.body.talla);
-      if (!accion && anterior && talla !== "N/A" && talla !== anterior.talla) {
-        throw new ErrorDatos(409, `El código ${codigo} ya se registró en esta zona con talla ${anterior.talla}.`);
+      const leer = async () => (await infoMateria(con, zona.id_inventario, zona.id, [codigo])).get(codigo);
+      producto = await leer();
+      // Lo escrito a mano al registrar solo llena lo que falta: no cambia un dato del catálogo.
+      const escrito = Object.fromEntries((accion ? [] : producto.editables)
+        .filter((c) => String(req.body[c] ?? "").trim()).map((c) => [c, req.body[c]]));
+      if (Object.keys(escrito).length) {
+        await guardarProductoManual(con, req, zona.id_inventario, codigo, escrito);
+        producto = await leer();
       }
-      producto = anterior ? { ...anterior, advertencias: [] } : { sku, referencia: "N/A", talla, advertencias: [] };
+      const incompleto = producto.editables.some((c) => producto[c] === NA);
+      producto.advertencias = !accion && !producto.enCatalogo && incompleto
+        ? ["No está en el catálogo. Puedes escribir la referencia y la descripción en la tabla."] : [];
     } else if (!terminada) {
       producto = await datosProducto(con, codigo);
       Object.assign(producto, anterior || {});
@@ -356,12 +344,14 @@ async function guardarLectura(req, calcular, accion, mp = false) {
 
     const cambio = calcular(Number(total));
     if (cambio !== 0) {
+      // Lo escrito a mano vive en invprod_producto_mp: así se puede corregir después.
+      const guardado = (campo) => (producto.editables?.includes(campo) ? NA : producto[campo] ?? null);
       await con.query(
         `INSERT INTO invprod_lectura
-           (uuid, id_zona, conteo, id_pareja, codigo, sku, referencia, talla, cantidad, id_usuario)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [uuid, zona.id, conteo, pareja.id, codigo, producto.sku, producto.referencia, producto.talla,
-          cambio, req.user?.id_usuario ?? null]);
+           (uuid, id_zona, conteo, id_pareja, codigo, sku, referencia, descripcion, talla, cantidad, id_usuario)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [uuid, zona.id, conteo, pareja.id, codigo, producto.sku, guardado("referencia"), guardado("descripcion"),
+          producto.talla, cambio, req.user?.id_usuario ?? null]);
       if (accion) {
         await registrarAuditoria(con, req, {
           tabla: "invprod_lectura", accion, id_registro: zona.id,
@@ -477,7 +467,8 @@ export const exportarConteo = ruta(async (req, res) => {
   const conteo = conteoValido(req.query.conteo);
   const buffer = await transaccion(poolBetrost, async (con) => {
     const zona = await zonaBloqueada(con, req.params.id);
-    const filas = await filasConteo(con, zona.id, conteo);
+    const mp = await esMateriaPrima(con, zona.id);
+    const filas = mp ? await filasConteoMateria(con, zona, conteo) : await filasConteo(con, zona.id, conteo);
     const sinSku = filas.filter((f) => !f.sku);
     if (sinSku.length) {
       throw new ErrorDatos(409, `Hay ${sinSku.length} código(s) sin SKU en el Conteo ${conteo}: `
@@ -485,7 +476,7 @@ export const exportarConteo = ruta(async (req, res) => {
     }
     // Vacío es válido: la pareja contó y no encontró nada.
     const token = randomUUID();
-    const archivo = await crearConteo({ token, filas, materia: await esMateriaPrima(con, zona.id) });
+    const archivo = await crearConteo({ token, filas, materia: mp });
     await con.query(
       `INSERT INTO invprod_archivo (token, id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)
        VALUES (?, ?, ?, ?, 'EXPORTADO', ?, ?, ?, ?)`,

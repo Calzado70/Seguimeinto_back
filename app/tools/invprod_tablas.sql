@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS invprod_lectura (
   codigo VARCHAR(50) NOT NULL,
   sku VARCHAR(100) NOT NULL,
   referencia VARCHAR(150) NOT NULL,
+  descripcion VARCHAR(200) NULL COMMENT "Solo Materia Prima",
   talla VARCHAR(10) NOT NULL,
   cantidad DECIMAL(12,3) NOT NULL,
   id_usuario INT NULL COMMENT "vacio: captura sin credenciales",
@@ -92,4 +93,40 @@ CREATE TABLE IF NOT EXISTS invprod_cambio (
   KEY idx_cambio (id_inventario, fecha),
   FOREIGN KEY (id_inventario) REFERENCES invprod_inventario(id),
   FOREIGN KEY (id_zona) REFERENCES invprod_zona(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Materia Prima: Catalogo que se carga desde Excel. Un codigo de barras aparece una sola vez.
+CREATE TABLE IF NOT EXISTS invprod_catalogo_mp (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  codigo VARCHAR(50) NOT NULL COMMENT "Codigo de barras como texto: conserva los ceros iniciales",
+  referencia VARCHAR(150) NOT NULL DEFAULT 'N/A',
+  descripcion VARCHAR(200) NOT NULL DEFAULT 'N/A',
+  talla VARCHAR(10) NOT NULL DEFAULT 'N/A',
+  um VARCHAR(20) NOT NULL DEFAULT 'N/A' COMMENT "UM Compra",
+  id_usuario INT NOT NULL,
+  fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_catalogo_mp (codigo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Materia Prima: UM corregida en la tabla de registros. Vale para ese codigo en ese inventario; no toca el catalogo.
+CREATE TABLE IF NOT EXISTS invprod_um (
+  id_inventario INT NOT NULL,
+  codigo VARCHAR(50) NOT NULL,
+  um VARCHAR(20) NOT NULL,
+  id_usuario INT NULL COMMENT "vacio: captura sin credenciales",
+  fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_inventario, codigo),
+  FOREIGN KEY (id_inventario) REFERENCES invprod_inventario(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Materia Prima: referencia y descripcion escritas a mano cuando el producto no las tiene.
+CREATE TABLE IF NOT EXISTS invprod_producto_mp (
+  id_inventario INT NOT NULL,
+  codigo VARCHAR(50) NOT NULL,
+  referencia VARCHAR(150) NULL,
+  descripcion VARCHAR(200) NULL,
+  id_usuario INT NULL COMMENT "vacio: captura sin credenciales",
+  fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_inventario, codigo),
+  FOREIGN KEY (id_inventario) REFERENCES invprod_inventario(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

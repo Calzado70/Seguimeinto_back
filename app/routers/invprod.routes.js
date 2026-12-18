@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { verifyToken, verifyAdministrador } from "../middleware/oauth.js";
 import * as captura from "../controllers/controller.invprod.captura.js";
 import * as validador from "../controllers/controller.invprod.validador.js";
+import * as materia from "../controllers/controller.invprod.materia.js";
 import * as administrador from "../controllers/controller.invprod.admin.js";
 
 const rutaInvprod = Router();
@@ -43,8 +44,18 @@ rutaInvprod.put("/zonas/:id/lecturas/sku", captura.cambiarSku);
 rutaInvprod.delete("/zonas/:id/lecturas", captura.borrarLectura);
 rutaInvprod.get("/zonas/:id/exportar", captura.exportarConteo);
 
-// Validador: solo administradores.
 const excel = raw({ type: captura.MIME_XLSX, limit: "5mb" });
+
+// Materia Prima: escanear y corregir la UM no piden sesión, como el resto de
+// la captura. Importar el catálogo sí, y solo el administrador.
+rutaInvprod.get("/materia/unidades", materia.listarUnidades);
+rutaInvprod.get("/materia/productos/:codigo", materia.consultarCodigo);
+rutaInvprod.put("/zonas/:id/lecturas/unidad", materia.cambiarUnidad);
+rutaInvprod.put("/zonas/:id/lecturas/producto", materia.cambiarProducto);
+rutaInvprod.get("/materia/catalogo", admin, materia.resumenCatalogo);
+rutaInvprod.post("/materia/catalogo", admin, excel, materia.importarCatalogo);
+
+// Validador: solo administradores.
 rutaInvprod.get("/zonas/:id/validacion", admin, validador.verValidacion);
 rutaInvprod.post("/zonas/:id/conteos/:n", admin, excel, validador.cargarConteo);
 rutaInvprod.post("/zonas/:id/comparar", admin, validador.compararConteos);

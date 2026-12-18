@@ -11,6 +11,7 @@ var _jsonwebtoken = _interopRequireDefault(require("jsonwebtoken"));
 var _oauth = require("../middleware/oauth.js");
 var captura = _interopRequireWildcard(require("../controllers/controller.invprod.captura.js"));
 var validador = _interopRequireWildcard(require("../controllers/controller.invprod.validador.js"));
+var materia = _interopRequireWildcard(require("../controllers/controller.invprod.materia.js"));
 var administrador = _interopRequireWildcard(require("../controllers/controller.invprod.admin.js"));
 function _interopRequireWildcard(e, t) { if ("function" == typeof WeakMap) var r = new WeakMap(), n = new WeakMap(); return (_interopRequireWildcard = function _interopRequireWildcard(e, t) { if (!t && e && e.__esModule) return e; var o, i, f = { __proto__: null, "default": e }; if (null === e || "object" != _typeof(e) && "function" != typeof e) return f; if (o = t ? n : r) { if (o.has(e)) return o.get(e); o.set(e, f); } for (var _t in e) "default" !== _t && {}.hasOwnProperty.call(e, _t) && ((i = (o = Object.defineProperty) && Object.getOwnPropertyDescriptor(e, _t)) && (i.get || i.set) ? o(f, _t, i) : f[_t] = e[_t]); return f; })(e, t); }
 /* Gian Carlos ADSO */
@@ -51,12 +52,21 @@ rutaInvprod.put("/zonas/:id/lecturas/sku", captura.cambiarSku);
 // Borrar un registro es como editarlo: no pide sesión y queda en auditoría.
 rutaInvprod["delete"]("/zonas/:id/lecturas", captura.borrarLectura);
 rutaInvprod.get("/zonas/:id/exportar", captura.exportarConteo);
-
-// Validador: solo administradores.
 var excel = (0, _express.raw)({
   type: captura.MIME_XLSX,
   limit: "5mb"
 });
+
+// Materia Prima: escanear y corregir la UM no piden sesión, como el resto de
+// la captura. Importar el catálogo sí, y solo el administrador.
+rutaInvprod.get("/materia/unidades", materia.listarUnidades);
+rutaInvprod.get("/materia/productos/:codigo", materia.consultarCodigo);
+rutaInvprod.put("/zonas/:id/lecturas/unidad", materia.cambiarUnidad);
+rutaInvprod.put("/zonas/:id/lecturas/producto", materia.cambiarProducto);
+rutaInvprod.get("/materia/catalogo", admin, materia.resumenCatalogo);
+rutaInvprod.post("/materia/catalogo", admin, excel, materia.importarCatalogo);
+
+// Validador: solo administradores.
 rutaInvprod.get("/zonas/:id/validacion", admin, validador.verValidacion);
 rutaInvprod.post("/zonas/:id/conteos/:n", admin, excel, validador.cargarConteo);
 rutaInvprod.post("/zonas/:id/comparar", admin, validador.compararConteos);

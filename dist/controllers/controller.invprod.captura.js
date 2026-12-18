@@ -18,6 +18,7 @@ var _auditoria = require("../utils/auditoria.js");
 var _comun = require("../invprod/comun.js");
 var _reglas = require("../invprod/reglas.js");
 var _excel = require("../invprod/excel.js");
+var _materia = require("../invprod/materia.js");
 var _excluded = ["advertencias"];
 function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
 function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { (0, _defineProperty2["default"])(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; } /* Gian Carlos ADSO */
@@ -25,6 +26,7 @@ function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t =
 // `tipo`, no por el nombre, para que una zona creada con un nombre parecido
 // no cambie de comportamiento.
 var ZONAS_TERMINADAS = exports.ZONAS_TERMINADAS = ["TERMINADA 1", "TERMINADA 2", "TERMINADA 3", "TERMINADA 4"];
+var ZONAS_MATERIA = ["A1", "A2", "A3", "A4"]; // iniciales: el administrador puede cambiarlas
 var PAREJAS = Array.from({
   length: 12
 }, function (_, i) {
@@ -48,17 +50,17 @@ function existeInventario(_x) {
 }
 function _existeInventario() {
   _existeInventario = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee15(id) {
-    var _yield$poolBetrost$qu11, _yield$poolBetrost$qu12, _yield$poolBetrost$qu13, inv;
+    var _yield$poolBetrost$qu14, _yield$poolBetrost$qu15, _yield$poolBetrost$qu16, inv;
     return _regenerator["default"].wrap(function (_context15) {
       while (1) switch (_context15.prev = _context15.next) {
         case 0:
           _context15.next = 1;
           return _mysqlDb["default"].query("SELECT id FROM invprod_inventario WHERE id = ?", [id]);
         case 1:
-          _yield$poolBetrost$qu11 = _context15.sent;
-          _yield$poolBetrost$qu12 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu11, 1);
-          _yield$poolBetrost$qu13 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu12[0], 1);
-          inv = _yield$poolBetrost$qu13[0];
+          _yield$poolBetrost$qu14 = _context15.sent;
+          _yield$poolBetrost$qu15 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu14, 1);
+          _yield$poolBetrost$qu16 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu15[0], 1);
+          inv = _yield$poolBetrost$qu16[0];
           if (inv) {
             _context15.next = 2;
             break;
@@ -123,7 +125,7 @@ var crearInventario = exports.crearInventario = (0, _comun.ruta)(/*#__PURE__*/fu
           _context3.next = 2;
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref3 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee2(con) {
-              var _yield$con$query, _yield$con$query2, r;
+              var _yield$con$query, _yield$con$query2, r, zonas;
               return _regenerator["default"].wrap(function (_context2) {
                 while (1) switch (_context2.prev = _context2.next) {
                   case 0:
@@ -133,14 +135,14 @@ var crearInventario = exports.crearInventario = (0, _comun.ruta)(/*#__PURE__*/fu
                     _yield$con$query = _context2.sent;
                     _yield$con$query2 = (0, _slicedToArray2["default"])(_yield$con$query, 1);
                     r = _yield$con$query2[0];
-                    if (!(tipo === "PRODUCCION")) {
-                      _context2.next = 2;
-                      break;
-                    }
-                    _context2.next = 2;
-                    return con.query("INSERT INTO invprod_zona (id_inventario, nombre, tipo) VALUES ?", [ZONAS_TERMINADAS.map(function (z) {
+                    // Las zonas TERMINADA son de Producción.
+                    zonas = tipo === "PRODUCCION" ? ZONAS_TERMINADAS.map(function (z) {
                       return [r.insertId, z, "TERMINADA"];
-                    })]);
+                    }) : ZONAS_MATERIA.map(function (z) {
+                      return [r.insertId, z, "NORMAL"];
+                    });
+                    _context2.next = 2;
+                    return con.query("INSERT INTO invprod_zona (id_inventario, nombre, tipo) VALUES ?", [zonas]);
                   case 2:
                     _context2.next = 3;
                     return con.query("INSERT INTO invprod_pareja (id_inventario, nombre) VALUES ?", [PAREJAS.map(function (p) {
@@ -223,7 +225,7 @@ function noEsFija(_x9, _x0) {
 }
 function _noEsFija() {
   _noEsFija = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee16(tipo, req) {
-    var _yield$poolBetrost$qu14, _yield$poolBetrost$qu15, _yield$poolBetrost$qu16, zona;
+    var _yield$poolBetrost$qu17, _yield$poolBetrost$qu18, _yield$poolBetrost$qu19, zona;
     return _regenerator["default"].wrap(function (_context16) {
       while (1) switch (_context16.prev = _context16.next) {
         case 0:
@@ -236,10 +238,10 @@ function _noEsFija() {
           _context16.next = 2;
           return _mysqlDb["default"].query("SELECT tipo FROM invprod_zona WHERE id = ? AND id_inventario = ?", [req.params.idItem, req.params.id]);
         case 2:
-          _yield$poolBetrost$qu14 = _context16.sent;
-          _yield$poolBetrost$qu15 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu14, 1);
-          _yield$poolBetrost$qu16 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu15[0], 1);
-          zona = _yield$poolBetrost$qu16[0];
+          _yield$poolBetrost$qu17 = _context16.sent;
+          _yield$poolBetrost$qu18 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu17, 1);
+          _yield$poolBetrost$qu19 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu18[0], 1);
+          zona = _yield$poolBetrost$qu19[0];
           if (!((zona === null || zona === void 0 ? void 0 : zona.tipo) === "TERMINADA")) {
             _context16.next = 3;
             break;
@@ -392,19 +394,41 @@ function conteoValido(valor) {
 }
 var listarLecturas = exports.listarLecturas = (0, _comun.ruta)(/*#__PURE__*/function () {
   var _ref8 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee8(req, res) {
-    var conteo, _yield$poolBetrost$qu1, _yield$poolBetrost$qu10, filas;
+    var conteo, _yield$poolBetrost$qu1, _yield$poolBetrost$qu10, _yield$poolBetrost$qu11, zona, _yield$poolBetrost$qu12, _yield$poolBetrost$qu13, filas, _t, _t2, _t3;
     return _regenerator["default"].wrap(function (_context8) {
       while (1) switch (_context8.prev = _context8.next) {
         case 0:
           conteo = conteoValido(req.query.conteo);
           _context8.next = 1;
-          return _mysqlDb["default"].query("SELECT codigo, sku, MAX(referencia) AS referencia, MAX(talla) AS talla,\n            SUM(cantidad) AS cantidad, MAX(fecha) AS fecha\n     FROM invprod_lectura WHERE id_zona = ? AND conteo = ? AND id_pareja = ?\n     GROUP BY codigo, sku HAVING SUM(cantidad) > 0 ORDER BY MAX(id) DESC", [req.params.id, conteo, Number(req.query.id_pareja) || 0]);
+          return (0, _comun.esMateriaPrima)(_mysqlDb["default"], req.params.id);
         case 1:
+          if (!_context8.sent) {
+            _context8.next = 4;
+            break;
+          }
+          _context8.next = 2;
+          return _mysqlDb["default"].query("SELECT id, id_inventario FROM invprod_zona WHERE id = ?", [req.params.id]);
+        case 2:
           _yield$poolBetrost$qu1 = _context8.sent;
           _yield$poolBetrost$qu10 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu1, 1);
-          filas = _yield$poolBetrost$qu10[0];
+          _yield$poolBetrost$qu11 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu10[0], 1);
+          zona = _yield$poolBetrost$qu11[0];
+          _t = _browser.success;
+          _t2 = req;
+          _t3 = res;
+          _context8.next = 3;
+          return (0, _materia.lecturasMateria)(_mysqlDb["default"], zona, conteo, Number(req.query.id_pareja) || 0);
+        case 3:
+          return _context8.abrupt("return", _t(_t2, _t3, 200, _context8.sent));
+        case 4:
+          _context8.next = 5;
+          return _mysqlDb["default"].query("SELECT codigo, sku, MAX(referencia) AS referencia, MAX(talla) AS talla,\n            SUM(cantidad) AS cantidad, MAX(fecha) AS fecha\n     FROM invprod_lectura WHERE id_zona = ? AND conteo = ? AND id_pareja = ?\n     GROUP BY codigo, sku HAVING SUM(cantidad) > 0 ORDER BY MAX(id) DESC", [req.params.id, conteo, Number(req.query.id_pareja) || 0]);
+        case 5:
+          _yield$poolBetrost$qu12 = _context8.sent;
+          _yield$poolBetrost$qu13 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu12, 1);
+          filas = _yield$poolBetrost$qu13[0];
           (0, _browser.success)(req, res, 200, filas);
-        case 2:
+        case 6:
         case "end":
           return _context8.stop();
       }
@@ -701,6 +725,11 @@ function _datosProducto() {
 function skuDeLaFila(_x32, _x33, _x34) {
   return _skuDeLaFila.apply(this, arguments);
 }
+/**
+ * `calcular(actual)` devuelve cuánto sumar a la cantidad que ya hay.
+ * Materia Prima (`mp`): el producto es el código; referencia, descripción, talla
+ * y UM salen del catálogo (o N/A) y no hay regla de talla de 33 a 48.
+ */
 function _skuDeLaFila() {
   _skuDeLaFila = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee22(con, req, _ref0) {
     var _req$body$sku;
@@ -738,125 +767,96 @@ function _skuDeLaFila() {
   }));
   return _skuDeLaFila.apply(this, arguments);
 }
-function unidadValida(valor) {
-  var unidad = String(valor !== null && valor !== void 0 ? valor : "").trim().toUpperCase();
-  if (!unidad) throw new _comun.ErrorDatos(400, "Selecciona la unidad de medida.");
-  if (!_reglas.UNIDADES.includes(unidad)) throw new _comun.ErrorDatos(400, "La unidad ".concat(unidad, " no es v\xE1lida."));
-  return unidad;
-}
-
-/** Materia Prima: la talla es opcional y libre. */
-function tallaLibre(valor) {
-  var talla = String(valor !== null && valor !== void 0 ? valor : "").trim().toUpperCase();
-  if (talla.length > 10) throw new _comun.ErrorDatos(400, "La talla admite máximo 10 caracteres.");
-  return talla || "N/A";
-}
-
-/**
- * `calcular(actual)` devuelve cuánto sumar a la cantidad que ya hay.
- * Materia Prima (`mp`): la unidad ocupa el lugar del SKU y es fija por código
- * en todo el inventario; la talla es libre y no hay regla de 33 a 48.
- */
 function guardarLectura(_x35, _x36, _x37) {
   return _guardarLectura.apply(this, arguments);
 }
 function _guardarLectura() {
-  _guardarLectura = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee24(req, calcular, accion) {
+  _guardarLectura = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee25(req, calcular, accion) {
     var mp,
       _req$body2,
       uuid,
       id_pareja,
       conteo,
       codigo,
-      unidad,
-      _args24 = arguments;
-    return _regenerator["default"].wrap(function (_context24) {
-      while (1) switch (_context24.prev = _context24.next) {
+      _args25 = arguments;
+    return _regenerator["default"].wrap(function (_context25) {
+      while (1) switch (_context25.prev = _context25.next) {
         case 0:
-          mp = _args24.length > 3 && _args24[3] !== undefined ? _args24[3] : false;
+          mp = _args25.length > 3 && _args25[3] !== undefined ? _args25[3] : false;
           _req$body2 = req.body, uuid = _req$body2.uuid, id_pareja = _req$body2.id_pareja;
           conteo = conteoValido(req.body.conteo);
           codigo = (0, _reglas.normalizarCodigo)(req.body.codigo);
           if (UUID.test(uuid || "")) {
-            _context24.next = 1;
+            _context25.next = 1;
             break;
           }
           throw new _comun.ErrorDatos(400, "Falta el identificador de la lectura.");
         case 1:
           if (!(codigo.length < 3 || codigo.length > 50)) {
-            _context24.next = 2;
+            _context25.next = 2;
             break;
           }
           throw new _comun.ErrorDatos(400, "El código no es válido.");
         case 2:
           if (!(!mp && !accion && !(0, _reglas.tallaValida)(codigo))) {
-            _context24.next = 3;
+            _context25.next = 3;
             break;
           }
           throw new _comun.ErrorDatos(400, _reglas.MENSAJE_TALLA);
         case 3:
-          unidad = mp ? unidadValida(req.body.unidad) : null;
-          return _context24.abrupt("return", (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
-            var _ref18 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee23(con) {
-              var zona, terminada, _yield$con$query21, _yield$con$query22, _yield$con$query22$, previa, _yield$con$query23, _yield$con$query24, _yield$con$query24$, pareja, sku, porSku, _yield$con$query25, _yield$con$query26, _yield$con$query26$, otra, filtro, clave, _yield$con$query27, _yield$con$query28, _yield$con$query28$, total, _yield$con$query29, _yield$con$query30, _yield$con$query30$, anterior, producto, talla, _req$body$referencia2, elegida, cambio, _req$user$id_usuario3, _req$user3;
-              return _regenerator["default"].wrap(function (_context23) {
-                while (1) switch (_context23.prev = _context23.next) {
+          return _context25.abrupt("return", (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
+            var _ref18 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee24(con) {
+              var zona, terminada, _yield$con$query21, _yield$con$query22, _yield$con$query22$, previa, _yield$con$query23, _yield$con$query24, _yield$con$query24$, pareja, sku, filtro, clave, _yield$con$query25, _yield$con$query26, _yield$con$query26$, total, _yield$con$query27, _yield$con$query28, _yield$con$query28$, anterior, producto, leer, escrito, incompleto, _req$body$referencia2, elegida, cambio, _req$user$id_usuario3, _req$user3, guardado;
+              return _regenerator["default"].wrap(function (_context24) {
+                while (1) switch (_context24.prev = _context24.next) {
                   case 0:
-                    _context23.next = 1;
+                    _context24.next = 1;
                     return (0, _comun.zonaAbierta)(con, req.params.id);
                   case 1:
-                    zona = _context23.sent;
+                    zona = _context24.sent;
                     terminada = zona.tipo === "TERMINADA"; // Un reenvío por mala red no suma dos veces.
-                    _context23.next = 2;
+                    _context24.next = 2;
                     return con.query("SELECT sku, referencia, talla FROM invprod_lectura WHERE uuid = ?", [uuid]);
                   case 2:
-                    _yield$con$query21 = _context23.sent;
+                    _yield$con$query21 = _context24.sent;
                     _yield$con$query22 = (0, _slicedToArray2["default"])(_yield$con$query21, 1);
                     _yield$con$query22$ = (0, _slicedToArray2["default"])(_yield$con$query22[0], 1);
                     previa = _yield$con$query22$[0];
                     if (!previa) {
-                      _context23.next = 3;
+                      _context24.next = 3;
                       break;
                     }
-                    return _context23.abrupt("return", _objectSpread({
+                    return _context24.abrupt("return", _objectSpread({
                       codigo: codigo,
                       advertencias: []
                     }, previa));
                   case 3:
                     if (!(zona.estado !== _reglas.ESTADOS.CONTEOS && zona.estado !== _reglas.ESTADOS.VALIDACION)) {
-                      _context23.next = 4;
+                      _context24.next = 4;
                       break;
                     }
                     throw new _comun.ErrorDatos(409, "La zona ya fue comparada. No admite más lecturas.");
                   case 4:
-                    _context23.next = 5;
+                    _context24.next = 5;
                     return con.query("SELECT id FROM invprod_pareja WHERE id = ? AND id_inventario = ?", [id_pareja, zona.id_inventario]);
                   case 5:
-                    _yield$con$query23 = _context23.sent;
+                    _yield$con$query23 = _context24.sent;
                     _yield$con$query24 = (0, _slicedToArray2["default"])(_yield$con$query23, 1);
                     _yield$con$query24$ = (0, _slicedToArray2["default"])(_yield$con$query24[0], 1);
                     pareja = _yield$con$query24$[0];
                     if (pareja) {
-                      _context23.next = 6;
+                      _context24.next = 6;
                       break;
                     }
                     throw new _comun.ErrorDatos(404, "La pareja no pertenece a este inventario.");
                   case 6:
                     // Zona normal: el producto es el código. Zona TERMINADA: código + SKU digitado.
                     sku = null;
-                    if (!mp) {
-                      _context23.next = 7;
-                      break;
-                    }
-                    sku = unidad;
-                    _context23.next = 9;
-                    break;
-                  case 7:
                     if (!terminada) {
-                      _context23.next = 9;
+                      _context24.next = 8;
                       break;
                     }
-                    _context23.next = 8;
+                    _context24.next = 7;
                     return skuDeLaFila(con, req, {
                       zona: zona,
                       conteo: conteo,
@@ -864,84 +864,97 @@ function _guardarLectura() {
                       codigo: codigo,
                       sumar: !accion
                     });
+                  case 7:
+                    sku = _context24.sent;
                   case 8:
-                    sku = _context23.sent;
+                    filtro = terminada ? " AND sku = ?" : "";
+                    clave = [zona.id, conteo, pareja.id, codigo].concat((0, _toConsumableArray2["default"])(terminada ? [sku] : []));
+                    _context24.next = 9;
+                    return con.query("SELECT COALESCE(SUM(cantidad), 0) AS total FROM invprod_lectura\n       WHERE id_zona = ? AND conteo = ? AND id_pareja = ? AND codigo = ?".concat(filtro), clave);
                   case 9:
-                    porSku = mp || terminada;
-                    if (!(mp && !accion)) {
-                      _context23.next = 11;
-                      break;
-                    }
-                    _context23.next = 10;
-                    return con.query("SELECT l.sku FROM invprod_lectura l JOIN invprod_zona z ON z.id = l.id_zona\n         WHERE z.id_inventario = ? AND l.codigo = ? AND l.sku <> ?\n         GROUP BY l.sku HAVING SUM(l.cantidad) > 0 LIMIT 1", [zona.id_inventario, codigo, unidad]);
-                  case 10:
-                    _yield$con$query25 = _context23.sent;
+                    _yield$con$query25 = _context24.sent;
                     _yield$con$query26 = (0, _slicedToArray2["default"])(_yield$con$query25, 1);
                     _yield$con$query26$ = (0, _slicedToArray2["default"])(_yield$con$query26[0], 1);
-                    otra = _yield$con$query26$[0];
-                    if (!otra) {
-                      _context23.next = 11;
-                      break;
-                    }
-                    throw new _comun.ErrorDatos(409, "El c\xF3digo ".concat(codigo, " ya se cont\xF3 en ").concat(otra.sku, " en este inventario. Usa esa unidad."));
-                  case 11:
-                    filtro = porSku ? " AND sku = ?" : "";
-                    clave = [zona.id, conteo, pareja.id, codigo].concat((0, _toConsumableArray2["default"])(porSku ? [sku] : []));
-                    _context23.next = 12;
-                    return con.query("SELECT COALESCE(SUM(cantidad), 0) AS total FROM invprod_lectura\n       WHERE id_zona = ? AND conteo = ? AND id_pareja = ? AND codigo = ?".concat(filtro), clave);
-                  case 12:
-                    _yield$con$query27 = _context23.sent;
+                    total = _yield$con$query26$[0].total;
+                    _context24.next = 10;
+                    return con.query("SELECT sku, referencia, talla FROM invprod_lectura\n       WHERE id_zona = ? AND codigo = ?".concat(filtro, " ORDER BY id LIMIT 1"), [zona.id, codigo].concat((0, _toConsumableArray2["default"])(terminada ? [sku] : [])));
+                  case 10:
+                    _yield$con$query27 = _context24.sent;
                     _yield$con$query28 = (0, _slicedToArray2["default"])(_yield$con$query27, 1);
                     _yield$con$query28$ = (0, _slicedToArray2["default"])(_yield$con$query28[0], 1);
-                    total = _yield$con$query28$[0].total;
-                    _context23.next = 13;
-                    return con.query("SELECT sku, referencia, talla FROM invprod_lectura\n       WHERE id_zona = ? AND codigo = ?".concat(filtro, " ORDER BY id LIMIT 1"), [zona.id, codigo].concat((0, _toConsumableArray2["default"])(porSku ? [sku] : [])));
-                  case 13:
-                    _yield$con$query29 = _context23.sent;
-                    _yield$con$query30 = (0, _slicedToArray2["default"])(_yield$con$query29, 1);
-                    _yield$con$query30$ = (0, _slicedToArray2["default"])(_yield$con$query30[0], 1);
-                    anterior = _yield$con$query30$[0];
+                    anterior = _yield$con$query28$[0];
                     if (!mp) {
-                      _context23.next = 15;
+                      _context24.next = 15;
                       break;
                     }
-                    talla = tallaLibre(req.body.talla);
-                    if (!(!accion && anterior && talla !== "N/A" && talla !== anterior.talla)) {
-                      _context23.next = 14;
+                    leer = /*#__PURE__*/function () {
+                      var _ref19 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee23() {
+                        return _regenerator["default"].wrap(function (_context23) {
+                          while (1) switch (_context23.prev = _context23.next) {
+                            case 0:
+                              _context23.next = 1;
+                              return (0, _materia.infoMateria)(con, zona.id_inventario, zona.id, [codigo]);
+                            case 1:
+                              return _context23.abrupt("return", _context23.sent.get(codigo));
+                            case 2:
+                            case "end":
+                              return _context23.stop();
+                          }
+                        }, _callee23);
+                      }));
+                      return function leer() {
+                        return _ref19.apply(this, arguments);
+                      };
+                    }();
+                    _context24.next = 11;
+                    return leer();
+                  case 11:
+                    producto = _context24.sent;
+                    // Lo escrito a mano al registrar solo llena lo que falta: no cambia un dato del catálogo.
+                    escrito = Object.fromEntries((accion ? [] : producto.editables).filter(function (c) {
+                      var _req$body$c;
+                      return String((_req$body$c = req.body[c]) !== null && _req$body$c !== void 0 ? _req$body$c : "").trim();
+                    }).map(function (c) {
+                      return [c, req.body[c]];
+                    }));
+                    if (!Object.keys(escrito).length) {
+                      _context24.next = 14;
                       break;
                     }
-                    throw new _comun.ErrorDatos(409, "El c\xF3digo ".concat(codigo, " ya se registr\xF3 en esta zona con talla ").concat(anterior.talla, "."));
+                    _context24.next = 12;
+                    return (0, _materia.guardarProductoManual)(con, req, zona.id_inventario, codigo, escrito);
+                  case 12:
+                    _context24.next = 13;
+                    return leer();
+                  case 13:
+                    producto = _context24.sent;
                   case 14:
-                    producto = anterior ? _objectSpread(_objectSpread({}, anterior), {}, {
-                      advertencias: []
-                    }) : {
-                      sku: sku,
-                      referencia: "N/A",
-                      talla: talla,
-                      advertencias: []
-                    };
-                    _context23.next = 22;
+                    incompleto = producto.editables.some(function (c) {
+                      return producto[c] === _materia.NA;
+                    });
+                    producto.advertencias = !accion && !producto.enCatalogo && incompleto ? ["No está en el catálogo. Puedes escribir la referencia y la descripción en la tabla."] : [];
+                    _context24.next = 22;
                     break;
                   case 15:
                     if (terminada) {
-                      _context23.next = 17;
+                      _context24.next = 17;
                       break;
                     }
-                    _context23.next = 16;
+                    _context24.next = 16;
                     return datosProducto(con, codigo);
                   case 16:
-                    producto = _context23.sent;
+                    producto = _context24.sent;
                     Object.assign(producto, anterior || {});
-                    _context23.next = 22;
+                    _context24.next = 22;
                     break;
                   case 17:
                     if (!anterior) {
-                      _context23.next = 19;
+                      _context24.next = 19;
                       break;
                     }
                     elegida = String((_req$body$referencia2 = req.body.referencia) !== null && _req$body$referencia2 !== void 0 ? _req$body$referencia2 : "").trim();
                     if (!(elegida && elegida.toUpperCase() !== anterior.referencia.toUpperCase())) {
-                      _context23.next = 18;
+                      _context24.next = 18;
                       break;
                     }
                     throw new _comun.ErrorDatos(409, "El c\xF3digo ".concat(codigo, " con SKU ").concat(anterior.sku, " ya se registr\xF3 con la referencia ").concat(anterior.referencia, "."));
@@ -949,11 +962,11 @@ function _guardarLectura() {
                     producto = _objectSpread(_objectSpread({}, anterior), {}, {
                       advertencias: []
                     });
-                    _context23.next = 22;
+                    _context24.next = 22;
                     break;
                   case 19:
                     if (!(sku === "")) {
-                      _context23.next = 20;
+                      _context24.next = 20;
                       break;
                     }
                     // Sin SKU todavía: la fila queda pendiente y se completa en la tabla.
@@ -963,27 +976,32 @@ function _guardarLectura() {
                       talla: codigo.slice(-2),
                       advertencias: []
                     };
-                    _context23.next = 22;
+                    _context24.next = 22;
                     break;
                   case 20:
-                    _context23.next = 21;
+                    _context24.next = 21;
                     return productoPorSku(con, codigo, sku, req.body.referencia);
                   case 21:
-                    producto = _context23.sent;
+                    producto = _context24.sent;
                   case 22:
                     cambio = calcular(Number(total));
                     if (!(cambio !== 0)) {
-                      _context23.next = 24;
+                      _context24.next = 24;
                       break;
                     }
-                    _context23.next = 23;
-                    return con.query("INSERT INTO invprod_lectura\n           (uuid, id_zona, conteo, id_pareja, codigo, sku, referencia, talla, cantidad, id_usuario)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [uuid, zona.id, conteo, pareja.id, codigo, producto.sku, producto.referencia, producto.talla, cambio, (_req$user$id_usuario3 = (_req$user3 = req.user) === null || _req$user3 === void 0 ? void 0 : _req$user3.id_usuario) !== null && _req$user$id_usuario3 !== void 0 ? _req$user$id_usuario3 : null]);
+                    // Lo escrito a mano vive en invprod_producto_mp: así se puede corregir después.
+                    guardado = function guardado(campo) {
+                      var _producto$editables, _producto$campo;
+                      return (_producto$editables = producto.editables) !== null && _producto$editables !== void 0 && _producto$editables.includes(campo) ? _materia.NA : (_producto$campo = producto[campo]) !== null && _producto$campo !== void 0 ? _producto$campo : null;
+                    };
+                    _context24.next = 23;
+                    return con.query("INSERT INTO invprod_lectura\n           (uuid, id_zona, conteo, id_pareja, codigo, sku, referencia, descripcion, talla, cantidad, id_usuario)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [uuid, zona.id, conteo, pareja.id, codigo, producto.sku, guardado("referencia"), guardado("descripcion"), producto.talla, cambio, (_req$user$id_usuario3 = (_req$user3 = req.user) === null || _req$user3 === void 0 ? void 0 : _req$user3.id_usuario) !== null && _req$user$id_usuario3 !== void 0 ? _req$user$id_usuario3 : null]);
                   case 23:
                     if (!accion) {
-                      _context23.next = 24;
+                      _context24.next = 24;
                       break;
                     }
-                    _context23.next = 24;
+                    _context24.next = 24;
                     return (0, _auditoria.registrarAuditoria)(con, req, {
                       tabla: "invprod_lectura",
                       accion: accion,
@@ -1000,14 +1018,14 @@ function _guardarLectura() {
                       }
                     });
                   case 24:
-                    return _context23.abrupt("return", _objectSpread({
+                    return _context24.abrupt("return", _objectSpread({
                       codigo: codigo
                     }, producto));
                   case 25:
                   case "end":
-                    return _context23.stop();
+                    return _context24.stop();
                 }
-              }, _callee23);
+              }, _callee24);
             }));
             return function (_x50) {
               return _ref18.apply(this, arguments);
@@ -1015,9 +1033,9 @@ function _guardarLectura() {
           }()));
         case 4:
         case "end":
-          return _context24.stop();
+          return _context25.stop();
       }
-    }, _callee24);
+    }, _callee25);
   }));
   return _guardarLectura.apply(this, arguments);
 }
@@ -1033,7 +1051,7 @@ function cantidadPositiva(valor, mp) {
 }
 var agregarLectura = exports.agregarLectura = (0, _comun.ruta)(/*#__PURE__*/function () {
   var _ref1 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee0(req, res) {
-    var mp, cantidad, _t, _t2, _t3;
+    var mp, cantidad, _t4, _t5, _t6;
     return _regenerator["default"].wrap(function (_context0) {
       while (1) switch (_context0.prev = _context0.next) {
         case 0:
@@ -1042,15 +1060,15 @@ var agregarLectura = exports.agregarLectura = (0, _comun.ruta)(/*#__PURE__*/func
         case 1:
           mp = _context0.sent;
           cantidad = cantidadPositiva(req.body.cantidad, mp);
-          _t = _browser.success;
-          _t2 = req;
-          _t3 = res;
+          _t4 = _browser.success;
+          _t5 = req;
+          _t6 = res;
           _context0.next = 2;
           return guardarLectura(req, function () {
             return cantidad;
           }, null, mp);
         case 2:
-          _t(_t2, _t3, 200, _context0.sent);
+          _t4(_t5, _t6, 200, _context0.sent);
         case 3:
         case "end":
           return _context0.stop();
@@ -1063,7 +1081,7 @@ var agregarLectura = exports.agregarLectura = (0, _comun.ruta)(/*#__PURE__*/func
 }());
 var editarLectura = exports.editarLectura = (0, _comun.ruta)(/*#__PURE__*/function () {
   var _ref10 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee1(req, res) {
-    var mp, meta, _t4, _t5, _t6;
+    var mp, meta, _t7, _t8, _t9;
     return _regenerator["default"].wrap(function (_context1) {
       while (1) switch (_context1.prev = _context1.next) {
         case 0:
@@ -1072,15 +1090,15 @@ var editarLectura = exports.editarLectura = (0, _comun.ruta)(/*#__PURE__*/functi
         case 1:
           mp = _context1.sent;
           meta = cantidadPositiva(req.body.cantidad_total, mp);
-          _t4 = _browser.success;
-          _t5 = req;
-          _t6 = res;
+          _t7 = _browser.success;
+          _t8 = req;
+          _t9 = res;
           _context1.next = 2;
           return guardarLectura(req, function (actual) {
             return (0, _reglas.restar)(meta, actual);
           }, "MODIFICAR", mp);
         case 2:
-          _t4(_t5, _t6, 200, _context1.sent);
+          _t7(_t8, _t9, 200, _context1.sent);
         case 3:
         case "end":
           return _context1.stop();
@@ -1093,7 +1111,7 @@ var editarLectura = exports.editarLectura = (0, _comun.ruta)(/*#__PURE__*/functi
 }());
 var borrarLectura = exports.borrarLectura = (0, _comun.ruta)(/*#__PURE__*/function () {
   var _ref11 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee10(req, res) {
-    var mp, _t7, _t8, _t9;
+    var mp, _t0, _t1, _t10;
     return _regenerator["default"].wrap(function (_context10) {
       while (1) switch (_context10.prev = _context10.next) {
         case 0:
@@ -1101,15 +1119,15 @@ var borrarLectura = exports.borrarLectura = (0, _comun.ruta)(/*#__PURE__*/functi
           return (0, _comun.esMateriaPrima)(_mysqlDb["default"], req.params.id);
         case 1:
           mp = _context10.sent;
-          _t7 = _browser.success;
-          _t8 = req;
-          _t9 = res;
+          _t0 = _browser.success;
+          _t1 = req;
+          _t10 = res;
           _context10.next = 2;
           return guardarLectura(req, function (actual) {
             return (0, _reglas.restar)(0, actual);
           }, "ELIMINAR", mp);
         case 2:
-          _t7(_t8, _t9, 200, _context10.sent);
+          _t0(_t1, _t10, 200, _context10.sent);
         case 3:
         case "end":
           return _context10.stop();
@@ -1147,7 +1165,7 @@ var cambiarSku = exports.cambiarSku = (0, _comun.ruta)(/*#__PURE__*/function () 
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref13 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee11(con) {
               var _req$user$id_usuario, _req$user;
-              var zona, _yield$con$query3, _yield$con$query4, _yield$con$query4$, previa, _yield$con$query5, _yield$con$query6, _yield$con$query6$, pareja, fila, _yield$con$query7, _yield$con$query8, _yield$con$query8$, total, _yield$con$query9, _yield$con$query0, _yield$con$query0$, existente, producto, _req$body$referencia, elegida, _yield$productoPorSku, advertencias, datos, quien, insertar, _yield$con$query1, _yield$con$query10, _yield$con$query10$, viejo, _t0, _t1, _t10;
+              var zona, _yield$con$query3, _yield$con$query4, _yield$con$query4$, previa, _yield$con$query5, _yield$con$query6, _yield$con$query6$, pareja, fila, _yield$con$query7, _yield$con$query8, _yield$con$query8$, total, _yield$con$query9, _yield$con$query0, _yield$con$query0$, existente, producto, _req$body$referencia, elegida, _yield$productoPorSku, advertencias, datos, quien, insertar, _yield$con$query1, _yield$con$query10, _yield$con$query10$, viejo, _t11, _t12, _t13;
               return _regenerator["default"].wrap(function (_context11) {
                 while (1) switch (_context11.prev = _context11.next) {
                   case 0:
@@ -1220,14 +1238,14 @@ var cambiarSku = exports.cambiarSku = (0, _comun.ruta)(/*#__PURE__*/function () 
                       _context11.next = 14;
                       break;
                     }
-                    _t0 = referenciasPermitidas;
-                    _t1 = con;
-                    _t10 = codigo;
+                    _t11 = referenciasPermitidas;
+                    _t12 = con;
+                    _t13 = codigo;
                     _context11.next = 11;
                     return buscarEnCatalogo(con, nuevo);
                   case 11:
                     _context11.next = 12;
-                    return _t0(_t1, _t10, _context11.sent);
+                    return _t11(_t12, _t13, _context11.sent);
                   case 12:
                     elegida = String((_req$body$referencia = req.body.referencia) !== null && _req$body$referencia !== void 0 ? _req$body$referencia : "").trim();
                     if (!(elegida && elegida.toUpperCase() !== existente.referencia.toUpperCase())) {
@@ -1330,7 +1348,7 @@ var exportarConteo = exports.exportarConteo = (0, _comun.ruta)(/*#__PURE__*/func
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref15 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee13(con) {
               var _req$user$id_usuario2, _req$user2;
-              var zona, filas, sinSku, token, archivo, _t11, _t12, _t13, _t14;
+              var zona, mp, filas, sinSku, token, archivo, _t14;
               return _regenerator["default"].wrap(function (_context13) {
                 while (1) switch (_context13.prev = _context13.next) {
                   case 0:
@@ -1339,42 +1357,52 @@ var exportarConteo = exports.exportarConteo = (0, _comun.ruta)(/*#__PURE__*/func
                   case 1:
                     zona = _context13.sent;
                     _context13.next = 2;
-                    return (0, _comun.filasConteo)(con, zona.id, conteo);
+                    return (0, _comun.esMateriaPrima)(con, zona.id);
                   case 2:
-                    filas = _context13.sent;
+                    mp = _context13.sent;
+                    if (!mp) {
+                      _context13.next = 4;
+                      break;
+                    }
+                    _context13.next = 3;
+                    return (0, _materia.filasConteoMateria)(con, zona, conteo);
+                  case 3:
+                    _t14 = _context13.sent;
+                    _context13.next = 6;
+                    break;
+                  case 4:
+                    _context13.next = 5;
+                    return (0, _comun.filasConteo)(con, zona.id, conteo);
+                  case 5:
+                    _t14 = _context13.sent;
+                  case 6:
+                    filas = _t14;
                     sinSku = filas.filter(function (f) {
                       return !f.sku;
                     });
                     if (!sinSku.length) {
-                      _context13.next = 3;
+                      _context13.next = 7;
                       break;
                     }
                     throw new _comun.ErrorDatos(409, "Hay ".concat(sinSku.length, " c\xF3digo(s) sin SKU en el Conteo ").concat(conteo, ": ") + "".concat(sinSku.map(function (f) {
                       return f.codigo;
                     }).join(", "), ". Escribe el SKU en la tabla antes de exportar."));
-                  case 3:
+                  case 7:
                     // Vacío es válido: la pareja contó y no encontró nada.
                     token = (0, _nodeCrypto.randomUUID)();
-                    _t11 = _excel.crearConteo;
-                    _t12 = token;
-                    _t13 = filas;
-                    _context13.next = 4;
-                    return (0, _comun.esMateriaPrima)(con, zona.id);
-                  case 4:
-                    _t14 = _context13.sent;
-                    _context13.next = 5;
-                    return _t11({
-                      token: _t12,
-                      filas: _t13,
-                      materia: _t14
+                    _context13.next = 8;
+                    return (0, _excel.crearConteo)({
+                      token: token,
+                      filas: filas,
+                      materia: mp
                     });
-                  case 5:
+                  case 8:
                     archivo = _context13.sent;
-                    _context13.next = 6;
+                    _context13.next = 9;
                     return con.query("INSERT INTO invprod_archivo (token, id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)\n       VALUES (?, ?, ?, ?, 'EXPORTADO', ?, ?, ?, ?)", [token, zona.id, "CONTEO_".concat(conteo), zona.ronda_base, (0, _nodeCrypto.createHash)("sha256").update(archivo).digest("hex"), "Conteo_".concat(conteo, ".xlsx"), JSON.stringify(filas), (_req$user$id_usuario2 = (_req$user2 = req.user) === null || _req$user2 === void 0 ? void 0 : _req$user2.id_usuario) !== null && _req$user$id_usuario2 !== void 0 ? _req$user$id_usuario2 : null]);
-                  case 6:
+                  case 9:
                     return _context13.abrupt("return", archivo);
-                  case 7:
+                  case 10:
                   case "end":
                     return _context13.stop();
                 }

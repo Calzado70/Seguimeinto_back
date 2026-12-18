@@ -7,6 +7,7 @@ import {
   ErrorDatos, ruta, transaccion, zonaBloqueada, zonaAbierta, filasConteo, esMateriaPrima,
 } from "../invprod/comun.js";
 import { ESTADOS, clave, comparar, resolver, normalizarCodigo } from "../invprod/reglas.js";
+import { filasConteoMateria, infoMateria } from "../invprod/materia.js";
 import { crearDiferencias, crearFinal, leer } from "../invprod/excel.js";
 import { MIME_XLSX } from "./controller.invprod.captura.js";
 
@@ -16,7 +17,7 @@ const sha = (b) => createHash("sha256").update(b).digest("hex");
 const huella = (filas, campos) =>
   JSON.stringify(filas.map((f) => campos.map((c) => (typeof f[c] === "string" ? f[c].trim() : f[c]))).map((f) => JSON.stringify(f)).sort());
 const CAMPOS_CONTEO = ["pareja", "conteo", "zona", "sku", "referencia", "codigo", "talla", "cantidad", "fecha"];
-// Materia Prima: el Excel no lleva referencia; la unidad va en `sku`.
+// Materia Prima: la unidad va en `sku`. Referencia y descripción son informativas.
 const CAMPOS_CONTEO_MP = CAMPOS_CONTEO.filter((c) => c !== "referencia");
 const CAMPOS_DIF = ["codigo", "sku", "talla", "diferencia"];
 
@@ -168,7 +169,7 @@ export const cargarConteo = ruta(async (req, res) => {
       if (huella(subida.filas, campos) !== huella(origen.filas, campos)) {
         throw new ErrorDatos(400, "El archivo fue modificado después de exportarlo.");
       }
-      filas = subida.filas;
+      filas = mp ? origen.filas : subida.filas;
     } else {
       // Inventario Inicial: sin origen. Queda en el historial como externo.
       origen = { id: null };
@@ -188,6 +189,7 @@ export const compararConteos = ruta(async (req, res) => {
     const zona = await zonaAbierta(con, req.params.id);
     if (zona.estado === ESTADOS.CONTEOS) throw new ErrorDatos(409, "Carga primero los dos conteos.");
     if (zona.estado !== ESTADOS.VALIDACION) throw new ErrorDatos(409, "La zona ya fue comparada.");
+    const mp = await esMateriaPrima(con, zona.id);
     const cargas = [];
     for (const n of [1, 2]) {
       const carga = await ultimoCargado(con, zona.id, `CONTEO_${n}`, zona.ronda_base);
@@ -195,10 +197,11 @@ export const compararConteos = ruta(async (req, res) => {
       // Inventario Inicial no guarda lecturas aquí: no hay con qué compararlo.
       if (carga.id_origen === null) continue;
       // Si alguien escaneó después de exportar, el archivo ya no está completo.
-      const actuales = await filasConteo(con, zona.id, n);
-      const campos = ["pareja", "codigo", "sku", "cantidad"];
+      // En Materia Prima también cuenta un cambio de UM o de talla (catálogo o tabla).
+      const actuales = mp ? await filasConteoMateria(con, zona, n) : await filasConteo(con, zona.id, n);
+      const campos = ["pareja", "codigo", "sku", "cantidad", ...(mp ? ["talla"] : [])];
       if (huella(actuales, campos) !== huella(carga.filas, campos)) {
-        throw new ErrorDatos(409, `Hay lecturas nuevas en el Conteo ${n}. Expórtalo y cárgalo otra vez.`);
+        throw new ErrorDatos(409, `Hay lecturas nuevas${mp ? " o cambios de UM" : ""} en el Conteo ${n}. Expórtalo y cárgalo otra vez.`);
       }
     }
     const { iguales, diferencias, errores } = comparar(...cargas);
@@ -280,8 +283,17 @@ export const descargarFinal = ruta(async (req, res) => {
     if (zona.estado !== ESTADOS.VALIDADO) {
       throw new ErrorDatos(409, "La zona todavía no está validada.");
     }
-    const filas = await detalleActual(con, zona);
-    const archivo = await crearFinal(filas, await esMateriaPrima(con, zona.id));
+    const mp = await esMateriaPrima(con, zona.id);
+    let filas = await detalleActual(con, zona);
+    if (mp) {
+      // La UM y la talla son las validadas; solo se agregan referencia y descripción.
+      const info = await infoMateria(con, zona.id_inventario, zona.id, filas.map((f) => f.codigo));
+      filas = filas.map((f) => {
+        const { referencia, descripcion } = info.get(f.codigo);
+        return { ...f, referencia, descripcion };
+      });
+    }
+    const archivo = await crearFinal(filas, mp);
     await con.query(
       `INSERT INTO invprod_archivo (id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)
        VALUES (?, 'FINAL', ?, 'EXPORTADO', ?, 'Inventario_OK.xlsx', ?, ?)`,
