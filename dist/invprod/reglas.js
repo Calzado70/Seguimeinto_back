@@ -4,7 +4,7 @@ var _interopRequireDefault = require("@babel/runtime/helpers/interopRequireDefau
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.UNIDADES = exports.TALLA_MIN = exports.TALLA_MAX = exports.MENSAJE_TALLA = exports.ESTADOS = void 0;
+exports.UNIDADES = exports.TALLA_MIN = exports.TALLA_MAX = exports.TALLA_LIBRE_MIN = exports.TALLA_LIBRE_MAX = exports.SKU_TALLA_LIBRE = exports.MENSAJE_TALLA = exports.ESTADOS = void 0;
 exports.agrupar = agrupar;
 exports.clave = void 0;
 exports.comparar = comparar;
@@ -56,6 +56,11 @@ var UNIDADES = exports.UNIDADES = ["C24", "CM", "CM3", "DCM", "GALON", "GRS", "G
 var TALLA_MIN = exports.TALLA_MIN = 33;
 var TALLA_MAX = exports.TALLA_MAX = 48;
 var MENSAJE_TALLA = exports.MENSAJE_TALLA = "El c\xF3digo de barras no contiene una talla v\xE1lida. Solo se permiten tallas entre ".concat(TALLA_MIN, " y ").concat(TALLA_MAX, ".");
+
+// Zonas TERMINADA: solo con este SKU se puede escoger la talla, sin cambiar el código.
+var SKU_TALLA_LIBRE = exports.SKU_TALLA_LIBRE = "444";
+var TALLA_LIBRE_MIN = exports.TALLA_LIBRE_MIN = 34;
+var TALLA_LIBRE_MAX = exports.TALLA_LIBRE_MAX = 48;
 
 /** true si el código termina en dos dígitos entre 33 y 48. */
 function tallaValida(codigo) {

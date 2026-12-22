@@ -239,3 +239,85 @@ test("TERMINADA: el SKU tiene que estar asociado al código base, sin importar l
   assert.equal(sinCatalogo.status, 400);
   assert.match(sinCatalogo.message, /no tiene SKU asociados en el catálogo/);
 });
+
+// SKU 444: la talla se escoge (34 a 48). El código escaneado no cambia.
+const C444 = "1010701420234";
+const cambiarTalla = (zona, b, extra) => s.api("PUT", `/zonas/${zona}/lecturas/talla`,
+  { id_pareja: b.parejas[0].id, conteo: 1, codigo: C444, sku: "444", ...extra }, null);
+
+test("SKU 444: en TERMINADA se escoge la talla de 34 a 48 y el código se conserva", async () => {
+  const b = await crearBase(s, "Talla 444");
+  const z = b.terminadas[0].id;
+  const leer444 = (extra) => s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { codigo: C444, ...extra }), null);
+  assert.equal((await leer444({ sku: "444", cantidad: 3 })).body.talla, "34");
+  for (const talla of ["48", "34", "40"]) assert.equal((await cambiarTalla(z, b, { talla })).status, 200, talla);
+  assert.deepEqual((await ver(z, b)).map((f) => [f.codigo, f.sku, f.talla, Number(f.cantidad)]), [[C444, "444", "40", 3]]);
+
+  // Volver a escanear, editar la cantidad y otra pareja del mismo conteo conservan la talla.
+  assert.equal((await leer444({})).body.talla, "40");
+  await s.api("PUT", `/zonas/${z}/lecturas`,
+    { uuid: s.uuid(), id_pareja: b.parejas[0].id, conteo: 1, codigo: C444, sku: "444", cantidad_total: 6 }, null);
+  assert.deepEqual((await ver(z, b)).map((f) => [f.talla, Number(f.cantidad)]), [["40", 6]]);
+  assert.equal((await leer444({ sku: "444", id_pareja: b.parejas[1].id })).body.talla, "40");
+
+  for (const talla of ["33", "49", "40.5", "", "abc", null, ["40"]]) {
+    const r = await cambiarTalla(z, b, { talla });
+    assert.equal(r.status, 400, String(talla));
+    assert.match(r.message, /34 y 48/);
+  }
+  assert.equal((await ver(z, b))[0].talla, "40");
+});
+
+test("SKU 444: la talla no cambia con otro SKU, sin SKU ni fuera de TERMINADA", async () => {
+  const b = await crearBase(s, "Talla solo 444");
+  const z = b.terminadas[1].id;
+  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { sku: "717" }), null);
+  const otro = await cambiarTalla(z, b, { codigo: CODIGO, sku: "717", talla: "40" });
+  assert.equal(otro.status, 409);
+  assert.match(otro.message, /SKU 444/);
+  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { codigo: C444 }), null);
+  assert.equal((await cambiarTalla(z, b, { sku: "", talla: "40" })).status, 409);
+  assert.equal((await cambiarTalla(z, b, { talla: "40" })).status, 404); // la fila aún no tiene el SKU 444
+
+  const normal = b.zonas[0].id;
+  const r = await s.api("POST", `/zonas/${normal}/lecturas`, lectura(b, { codigo: C444 }), null);
+  assert.equal(r.body.sku, "444");
+  assert.equal((await cambiarTalla(normal, b, { talla: "40" })).status, 409);
+  assert.equal((await ver(normal, b))[0].talla, "34");
+});
+
+test("SKU 444: cada conteo guarda su talla y el validador usa la escogida", async () => {
+  const b = await crearBase(s, "Talla validador");
+  const z = b.terminadas[2].id;
+  for (const conteo of [1, 2]) {
+    await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { codigo: C444, sku: "444", conteo }), null);
+  }
+  await cambiarTalla(z, b, { talla: "40" });
+  await cambiarTalla(z, b, { talla: "41", conteo: 2 });
+  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { codigo: C444, sku: "444", conteo: 2, cantidad: 1 }), null);
+  await s.api("POST", `/zonas/${z}/lecturas`, lectura(b, { codigo: C444, sku: "444", cantidad: 1 }), null);
+  assert.deepEqual([(await ver(z, b, 1))[0].talla, (await ver(z, b, 2))[0].talla], ["40", "41"]);
+
+  const cargar = async (n) => {
+    const x = await s.api("GET", `/zonas/${z}/exportar?conteo=${n}`, undefined, null);
+    const { filas } = await leerExcel(x.buffer, "CONTEO");
+    assert.equal((await s.api("POST", `/zonas/${z}/conteos/${n}`, x.buffer)).status, 200);
+    return filas.map((f) => [f.codigo, f.talla]);
+  };
+  assert.deepEqual(await cargar(1), [[C444, "40"]]);
+  assert.deepEqual(await cargar(2), [[C444, "41"]]);
+  const distintas = await s.api("POST", `/zonas/${z}/comparar`);
+  assert.equal(distintas.status, 400);
+  assert.match(distintas.message, /tallas distintas entre los dos conteos/);
+
+  // Si se corrige la talla después de exportar, hay que exportar otra vez.
+  assert.equal((await cambiarTalla(z, b, { talla: "40", conteo: 2 })).status, 200);
+  const viejo = await s.api("POST", `/zonas/${z}/comparar`);
+  assert.equal(viejo.status, 409);
+  assert.match(viejo.message, /talla/);
+  await cargar(2);
+  const ok = await s.api("POST", `/zonas/${z}/comparar`);
+  assert.equal(ok.status, 200, ok.message);
+  // Con la zona ya comparada no se admite el cambio.
+  assert.equal((await cambiarTalla(z, b, { talla: "42" })).status, 409);
+});

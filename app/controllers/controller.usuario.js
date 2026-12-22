@@ -4,6 +4,7 @@ import bcrypt, {hash} from "bcrypt";
 import {success, error} from "../messages/browser";
 import { config } from "dotenv";
 import jwt from "jsonwebtoken"; 
+import { texto, enteroPositivo, CORREO, ROLES, largo, errorContrasena } from "../utils/validar";
 
 config();
 
@@ -49,25 +50,36 @@ const eliminar = async (req, res) => {
     }
 };
 
-const modificar = async (req, res) => {
-    const { id_usuario, id_bodega, nombre, contrasena } = req.body;
+async function existeBodega(id_bodega) {
+    const [[fila]] = await poolBetrost.query("SELECT id_bodega FROM bodegas WHERE id_bodega = ?", [id_bodega]);
+    return Boolean(fila);
+}
 
-    if (!id_usuario || !id_bodega || !nombre) {
-        return error(req, res, 400, "Datos incompletos");
-    }
+const modificar = async (req, res) => {
+    const { contrasena } = req.body;
+    const id_usuario = enteroPositivo(req.body.id_usuario);
+    const id_bodega = enteroPositivo(req.body.id_bodega);
+
+    if (!id_usuario) return error(req, res, 400, "Falta el usuario a modificar.");
+    if (!id_bodega) return error(req, res, 400, "Selecciona la bodega.");
+    // La contraseña es opcional: vacía no se cambia.
+    const cambiaContrasena = typeof contrasena === "string" && contrasena.trim() !== "";
+    if (cambiaContrasena && errorContrasena(contrasena)) return error(req, res, 400, errorContrasena(contrasena));
 
     try {
-        let hash = null;
+        if (!(await existeBodega(id_bodega))) return error(req, res, 400, "La bodega seleccionada no existe.");
 
-        // Solo encripta si viene contraseña
-        if (contrasena && contrasena.trim() !== "") {
-            hash = await bcrypt.hash(contrasena, 10);
+        // Se actualiza por id. sp_modificar_usuario recibe 3 datos y buscaba por
+        // nombre: la llamada con 4 fallaba y, sin contraseña, dejaba NULL.
+        const campos = ["id_bodega = ?"];
+        const valores = [id_bodega];
+        if (cambiaContrasena) {
+            campos.push("contrasena = ?");
+            valores.push(await bcrypt.hash(contrasena, 10));
         }
-
-        const [respuesta] = await poolBetrost.query(
-            `CALL sp_modificar_usuario(?, ?, ?, ?)`,
-            [id_usuario, id_bodega, nombre, hash]
-        );
+        const [r] = await poolBetrost.query(
+            `UPDATE usuarios SET ${campos.join(", ")} WHERE id_usuario = ?`, [...valores, id_usuario]);
+        if (!r.affectedRows) return error(req, res, 404, "El usuario no existe.");
 
         return success(req, res, 200, "Usuario modificado correctamente");
 
@@ -77,23 +89,29 @@ const modificar = async (req, res) => {
     }
 };
 
+// Un solo mensaje para usuario inexistente y clave errada: no revela qué usuarios existen.
+const CREDENCIALES_INVALIDAS = "Usuario o contraseña incorrectos.";
+// Hash ficticio: si el usuario no existe se compara igual, para que el tiempo
+// de respuesta tampoco delate si el nombre existe.
+const HASH_FICTICIO = bcrypt.hashSync("clave-ficticia-sin-uso", 10);
+
 const login = async (req, res) => {
     const { nombre, contrasena } = req.body;
+
+    if (typeof nombre !== "string" || !nombre.trim() || typeof contrasena !== "string" || !contrasena) {
+        return error(req, res, 400, "Escribe el usuario y la contraseña.");
+    }
 
     try {
         // Llamar al procedimiento almacenado
         const [rows] = await poolBetrost.query(`CALL sp_login(?);`, [nombre]);
 
-        if (rows[0].length === 0) {
-            return error(req, res, 404, "El usuario no existe.");
-        }
-
-        const usuario = rows[0][0]; // Acceder al primer resultado del procedimiento almacenado
+        const usuario = rows[0][0]; // undefined si el usuario no existe
 
         // Comparar la contraseña proporcionada con la contraseña cifrada
-        const match = await bcrypt.compare(contrasena, usuario.contrasena);
-        if (!match) {
-            return error(req, res, 401, "Contraseña incorrecta.");
+        const match = await bcrypt.compare(contrasena, usuario ? usuario.contrasena : HASH_FICTICIO);
+        if (!usuario || !match) {
+            return error(req, res, 401, CREDENCIALES_INVALIDAS);
         }
 
         // Generar un token JWT con la información del usuario y la bodega
@@ -128,9 +146,30 @@ const login = async (req, res) => {
 };
 
 const insertarusuario = async (req, res) => {
-    const { id_bodega, nombre, correo, contrasena, rol, estado } = req.body;
+    const { contrasena } = req.body;
+    const id_bodega = enteroPositivo(req.body.id_bodega);
+    const nombre = texto(req.body.nombre);
+    const correo = texto(req.body.correo);
+    const rol = texto(req.body.rol);
+    const estado = texto(req.body.estado) || "ACTIVO";
+    const falla = (message) => res.status(400).json({ success: false, message });
+
+    if (!id_bodega) return falla("Selecciona la bodega.");
+    const errNombre = largo(nombre, "El nombre", 3, 100);
+    if (errNombre) return falla(errNombre);
+    if (!CORREO.test(correo) || correo.length > 150) return falla("Escribe un correo válido, por ejemplo usuario@empresa.com.");
+    if (errorContrasena(contrasena)) return falla(errorContrasena(contrasena));
+    if (!ROLES.includes(rol)) return falla("Selecciona un rol válido.");
+    if (!["ACTIVO", "INACTIVO"].includes(estado)) return falla("Selecciona un estado válido.");
 
     try {
+        if (!(await existeBodega(id_bodega))) return falla("La bodega seleccionada no existe.");
+        // El inicio de sesión busca por nombre: dos usuarios con el mismo nombre no se distinguen.
+        const [[repetido]] = await poolBetrost.query("SELECT id_usuario FROM usuarios WHERE nombre = ? LIMIT 1", [nombre]);
+        if (repetido) return res.status(409).json({ success: false, message: "Ya existe un usuario con ese nombre." });
+        const [[correoUsado]] = await poolBetrost.query("SELECT id_usuario FROM usuarios WHERE correo = ? LIMIT 1", [correo]);
+        if (correoUsado) return res.status(409).json({ success: false, message: "El correo ya está registrado." });
+
         const hash = await bcrypt.hash(contrasena, 10);
 
         // Llamada al procedimiento almacenado
@@ -156,6 +195,7 @@ const insertarusuario = async (req, res) => {
         
     } catch (err) {
         console.error("Error en insertarusuario:", err);
+        if (err.errno === 1062) return res.status(409).json({ success: false, message: "El correo ya está registrado." });
         return res.status(500).json({
             success: false,
             message: "Error en el servidor",

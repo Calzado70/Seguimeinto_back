@@ -539,7 +539,7 @@ var compararConteos = exports.compararConteos = (0, _comun.ruta)(/*#__PURE__*/fu
           _context5.next = 1;
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref6 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee4(con) {
-              var zona, mp, cargas, _i, _arr, n, carga, actuales, campos, _comparar, iguales, diferencias, errores, _t2;
+              var zona, mp, cargas, _i, _arr, n, carga, actuales, campos, cambios, _comparar, iguales, diferencias, errores, _t2;
               return _regenerator["default"].wrap(function (_context4) {
                 while (1) switch (_context4.prev = _context4.next) {
                   case 0:
@@ -600,12 +600,13 @@ var compararConteos = exports.compararConteos = (0, _comun.ruta)(/*#__PURE__*/fu
                     _t2 = _context4.sent;
                   case 11:
                     actuales = _t2;
-                    campos = ["pareja", "codigo", "sku", "cantidad"].concat((0, _toConsumableArray2["default"])(mp ? ["talla"] : []));
+                    campos = ["pareja", "codigo", "sku", "cantidad", "talla"];
                     if (!(huella(actuales, campos) !== huella(carga.filas, campos))) {
                       _context4.next = 12;
                       break;
                     }
-                    throw new _comun.ErrorDatos(409, "Hay lecturas nuevas".concat(mp ? " o cambios de UM" : "", " en el Conteo ").concat(n, ". Exp\xF3rtalo y c\xE1rgalo otra vez."));
+                    cambios = mp ? " o cambios de UM" : zona.tipo === "TERMINADA" ? " o cambios de talla" : "";
+                    throw new _comun.ErrorDatos(409, "Hay lecturas nuevas".concat(cambios, " en el Conteo ").concat(n, ". Exp\xF3rtalo y c\xE1rgalo otra vez."));
                   case 12:
                     _i++;
                     _context4.next = 5;

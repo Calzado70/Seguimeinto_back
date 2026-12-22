@@ -16,6 +16,7 @@ var _paginacion = require("../utils/paginacion");
 var _identidad = require("../utils/identidad");
 var _auditoria = require("../utils/auditoria");
 var _dotenv = require("dotenv");
+var _validar = require("../utils/validar");
 function _createForOfIteratorHelper(r, e) { var t = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (!t) { if (Array.isArray(r) || (t = _unsupportedIterableToArray(r)) || e && r && "number" == typeof r.length) { t && (r = t); var _n = 0, F = function F() {}; return { s: F, n: function n() { return _n >= r.length ? { done: !0 } : { done: !1, value: r[_n++] }; }, e: function e(r) { throw r; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var o, a = !0, u = !1; return { s: function s() { t = t.call(r); }, n: function n() { var r = t.next(); return a = r.done, r; }, e: function e(r) { u = !0, o = r; }, f: function f() { try { a || null == t["return"] || t["return"](); } finally { if (u) throw o; } } }; }
 function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
 function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
@@ -256,7 +257,7 @@ var agregar_producto_sesion = exports.agregar_producto_sesion = /*#__PURE__*/fun
           }
           return _context5.abrupt("return", (0, _browser.error)(req, res, 400, "El cÃ³digo del producto debe ser una cadena no vacÃ­a"));
         case 2:
-          if (!(!cantidad || isNaN(cantidad) || cantidad <= 0)) {
+          if ((0, _validar.enteroPositivo)(cantidad)) {
             _context5.next = 3;
             break;
           }
@@ -288,8 +289,9 @@ var agregar_producto_sesion = exports.agregar_producto_sesion = /*#__PURE__*/fun
         case 6:
           _context5.prev = 6;
           _t5 = _context5["catch"](3);
+          // Antes el catch se llamaba `error` y tapaba la función: la petición se quedaba sin respuesta.
           console.error("Error al agregar producto a la sesiÃ³n:", _t5);
-          _t5(req, res, 500, "Error interno del servidor al agregar producto a la sesiÃ³n");
+          (0, _browser.error)(req, res, 500, "Error interno del servidor al agregar producto a la sesiÃ³n");
         case 7:
         case "end":
           return _context5.stop();
@@ -1411,27 +1413,49 @@ var listar_productos = exports.listar_productos = /*#__PURE__*/function () {
     return _ref19.apply(this, arguments);
   };
 }();
+
+/** Referencia, SKU y código del catálogo, recortados. Devuelve { datos } o { mensaje }. */
+function datosCatalogo(body) {
+  var referencia = (0, _validar.texto)(body.referencia);
+  var sku = (0, _validar.texto)(body.sku);
+  var codigo_barras = (0, _validar.texto)(body.codigo_barras);
+  if (!referencia || !sku || !codigo_barras) return {
+    mensaje: "Todos los campos son obligatorios"
+  };
+  var largoMal = (0, _validar.largo)(referencia, "La referencia", 1, 150) || (0, _validar.largo)(sku, "El SKU", 1, 100) || (0, _validar.largo)(codigo_barras, "El código de barras", 1, 50);
+  if (largoMal) return {
+    mensaje: largoMal
+  };
+  return {
+    datos: {
+      referencia: referencia,
+      sku: sku,
+      codigo_barras: codigo_barras
+    }
+  };
+}
 var crear_catalogo = exports.crear_catalogo = /*#__PURE__*/function () {
   var _ref20 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee17(req, res) {
-    var _req$body9, referencia, sku, codigo_barras, _resultado$insertId, _yield$poolBetrost$qu27, _yield$poolBetrost$qu28, resultado, _t18;
+    var revision, _revision$datos, referencia, sku, codigo_barras, _resultado$insertId, _yield$poolBetrost$qu27, _yield$poolBetrost$qu28, resultado, _t18;
     return _regenerator["default"].wrap(function (_context17) {
       while (1) switch (_context17.prev = _context17.next) {
         case 0:
-          _req$body9 = req.body, referencia = _req$body9.referencia, sku = _req$body9.sku, codigo_barras = _req$body9.codigo_barras;
-          if (!(!referencia || !sku || !codigo_barras)) {
+          revision = datosCatalogo(req.body);
+          if (!revision.mensaje) {
             _context17.next = 1;
             break;
           }
-          return _context17.abrupt("return", (0, _browser.error)(req, res, 400, "Todos los campos son obligatorios"));
+          return _context17.abrupt("return", (0, _browser.error)(req, res, 400, revision.mensaje));
         case 1:
-          _context17.prev = 1;
-          _context17.next = 2;
+          _revision$datos = revision.datos, referencia = _revision$datos.referencia, sku = _revision$datos.sku, codigo_barras = _revision$datos.codigo_barras;
+          _context17.prev = 2;
+          _context17.next = 3;
           return _mysql["default"].query("\nINSERT INTO catalogo_productos\n(\nreferencia,\nsku,\ncodigo_barras,\nfecha_creacion,\nestado\n)\n\nVALUES\n(?,?,?,NOW(),1)\n\n", [referencia, sku, codigo_barras]);
-        case 2:
+        case 3:
           _yield$poolBetrost$qu27 = _context17.sent;
           _yield$poolBetrost$qu28 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu27, 1);
           resultado = _yield$poolBetrost$qu28[0];
-          _context17.next = 3;
+          _context17.next = 4;
           return (0, _auditoria.registrarAuditoria)(_mysql["default"], req, {
             tabla: "catalogo_productos",
             accion: "CREAR",
@@ -1443,26 +1467,26 @@ var crear_catalogo = exports.crear_catalogo = /*#__PURE__*/function () {
               estado: 1
             }
           });
-        case 3:
+        case 4:
           return _context17.abrupt("return", (0, _browser.success)(req, res, 200, {
             mensaje: "Producto agregado al catÃ¡logo"
           }));
-        case 4:
-          _context17.prev = 4;
-          _t18 = _context17["catch"](1);
+        case 5:
+          _context17.prev = 5;
+          _t18 = _context17["catch"](2);
           console.error(_t18);
           if (!(_t18.errno === 1062)) {
-            _context17.next = 5;
+            _context17.next = 6;
             break;
           }
-          return _context17.abrupt("return", (0, _browser.error)(req, res, 400, "El cÃ³digo ya existe"));
-        case 5:
-          return _context17.abrupt("return", (0, _browser.error)(req, res, 500, "Error creando producto"));
+          return _context17.abrupt("return", (0, _browser.error)(req, res, 400, "El código de barras ya existe en el catálogo"));
         case 6:
+          return _context17.abrupt("return", (0, _browser.error)(req, res, 500, "Error creando producto"));
+        case 7:
         case "end":
           return _context17.stop();
       }
-    }, _callee17, null, [[1, 4]]);
+    }, _callee17, null, [[2, 5]]);
   }));
   return function crear_catalogo(_x38, _x39) {
     return _ref20.apply(this, arguments);
@@ -1470,22 +1494,42 @@ var crear_catalogo = exports.crear_catalogo = /*#__PURE__*/function () {
 }();
 var actualizar_catalogo = exports.actualizar_catalogo = /*#__PURE__*/function () {
   var _ref21 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee18(req, res) {
-    var _req$body0, id_catalogo, referencia, sku, codigo_barras, _yield$poolBetrost$qu29, _yield$poolBetrost$qu30, previo, _t19;
+    var id_catalogo, revision, _revision$datos2, referencia, sku, codigo_barras, _yield$poolBetrost$qu29, _yield$poolBetrost$qu30, previo, _t19;
     return _regenerator["default"].wrap(function (_context18) {
       while (1) switch (_context18.prev = _context18.next) {
         case 0:
-          _req$body0 = req.body, id_catalogo = _req$body0.id_catalogo, referencia = _req$body0.referencia, sku = _req$body0.sku, codigo_barras = _req$body0.codigo_barras;
-          _context18.prev = 1;
-          _context18.next = 2;
-          return _mysql["default"].query("SELECT referencia, sku, codigo_barras FROM catalogo_productos WHERE id_catalogo = ?", [id_catalogo]);
+          id_catalogo = (0, _validar.enteroPositivo)(req.body.id_catalogo);
+          if (id_catalogo) {
+            _context18.next = 1;
+            break;
+          }
+          return _context18.abrupt("return", (0, _browser.error)(req, res, 400, "Falta el producto a actualizar"));
+        case 1:
+          revision = datosCatalogo(req.body);
+          if (!revision.mensaje) {
+            _context18.next = 2;
+            break;
+          }
+          return _context18.abrupt("return", (0, _browser.error)(req, res, 400, revision.mensaje));
         case 2:
+          _revision$datos2 = revision.datos, referencia = _revision$datos2.referencia, sku = _revision$datos2.sku, codigo_barras = _revision$datos2.codigo_barras;
+          _context18.prev = 3;
+          _context18.next = 4;
+          return _mysql["default"].query("SELECT referencia, sku, codigo_barras FROM catalogo_productos WHERE id_catalogo = ?", [id_catalogo]);
+        case 4:
           _yield$poolBetrost$qu29 = _context18.sent;
           _yield$poolBetrost$qu30 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu29, 1);
           previo = _yield$poolBetrost$qu30[0];
-          _context18.next = 3;
+          if (previo.length) {
+            _context18.next = 5;
+            break;
+          }
+          return _context18.abrupt("return", (0, _browser.error)(req, res, 404, "El producto no existe en el catálogo"));
+        case 5:
+          _context18.next = 6;
           return _mysql["default"].query("\n\nUPDATE catalogo_productos\n\nSET\n\nreferencia=?,\nsku=?,\ncodigo_barras=?\n\nWHERE id_catalogo=?\n\n\n", [referencia, sku, codigo_barras, id_catalogo]);
-        case 3:
-          _context18.next = 4;
+        case 6:
+          _context18.next = 7;
           return (0, _auditoria.registrarAuditoria)(_mysql["default"], req, {
             tabla: "catalogo_productos",
             accion: "MODIFICAR",
@@ -1497,20 +1541,26 @@ var actualizar_catalogo = exports.actualizar_catalogo = /*#__PURE__*/function ()
               codigo_barras: codigo_barras
             }
           });
-        case 4:
+        case 7:
           return _context18.abrupt("return", (0, _browser.success)(req, res, 200, {
             mensaje: "CatÃ¡logo actualizado"
           }));
-        case 5:
-          _context18.prev = 5;
-          _t19 = _context18["catch"](1);
+        case 8:
+          _context18.prev = 8;
+          _t19 = _context18["catch"](3);
           console.error(_t19);
+          if (!(_t19.errno === 1062)) {
+            _context18.next = 9;
+            break;
+          }
+          return _context18.abrupt("return", (0, _browser.error)(req, res, 400, "El código de barras ya existe en el catálogo"));
+        case 9:
           return _context18.abrupt("return", (0, _browser.error)(req, res, 500, "Error actualizando catÃ¡logo"));
-        case 6:
+        case 10:
         case "end":
           return _context18.stop();
       }
-    }, _callee18, null, [[1, 5]]);
+    }, _callee18, null, [[3, 8]]);
   }));
   return function actualizar_catalogo(_x40, _x41) {
     return _ref21.apply(this, arguments);
@@ -1662,11 +1712,11 @@ var consultarConsumoLogistica = exports.consultarConsumoLogistica = /*#__PURE__*
 var ejecutarConsumoLogistica = exports.ejecutarConsumoLogistica = /*#__PURE__*/function () {
   var _ref24 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee21(req, res) {
     var _codigo_producto3, _observaciones2;
-    var _req$body1, codigo_producto, cantidad, observaciones, id_usuario, connection, _yield$connection$que24, _yield$connection$que25, _yield$connection$que26, usuario, _yield$connection$que27, _yield$connection$que28, _yield$connection$que29, producto, _yield$connection$que30, _yield$connection$que31, _yield$connection$que32, mensajeResult, mensaje, esError, _t22;
+    var _req$body9, codigo_producto, cantidad, observaciones, id_usuario, connection, _yield$connection$que24, _yield$connection$que25, _yield$connection$que26, usuario, _yield$connection$que27, _yield$connection$que28, _yield$connection$que29, producto, _yield$connection$que30, _yield$connection$que31, _yield$connection$que32, mensajeResult, mensaje, esError, _t22;
     return _regenerator["default"].wrap(function (_context21) {
       while (1) switch (_context21.prev = _context21.next) {
         case 0:
-          _req$body1 = req.body, codigo_producto = _req$body1.codigo_producto, cantidad = _req$body1.cantidad, observaciones = _req$body1.observaciones;
+          _req$body9 = req.body, codigo_producto = _req$body9.codigo_producto, cantidad = _req$body9.cantidad, observaciones = _req$body9.observaciones;
           codigo_producto = (_codigo_producto3 = codigo_producto) === null || _codigo_producto3 === void 0 ? void 0 : _codigo_producto3.trim();
           cantidad = Number.parseInt(cantidad, 10);
           id_usuario = Number.parseInt(req.user.id_usuario, 10);
@@ -1823,11 +1873,11 @@ var consultarConsumoTerminadaProceso = exports.consultarConsumoTerminadaProceso 
 var ejecutarConsumoTerminadaProceso = exports.ejecutarConsumoTerminadaProceso = /*#__PURE__*/function () {
   var _ref26 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee23(req, res) {
     var _codigo_producto4, _observaciones3;
-    var _req$body10, codigo_producto, cantidad, observaciones, id_usuario, connection, _yield$connection$que33, _yield$connection$que34, _yield$connection$que35, usuario, _yield$connection$que36, _yield$connection$que37, _yield$connection$que38, producto, _yield$connection$que39, _yield$connection$que40, _yield$connection$que41, mensajeResult, mensaje, esError, _t24;
+    var _req$body0, codigo_producto, cantidad, observaciones, id_usuario, connection, _yield$connection$que33, _yield$connection$que34, _yield$connection$que35, usuario, _yield$connection$que36, _yield$connection$que37, _yield$connection$que38, producto, _yield$connection$que39, _yield$connection$que40, _yield$connection$que41, mensajeResult, mensaje, esError, _t24;
     return _regenerator["default"].wrap(function (_context23) {
       while (1) switch (_context23.prev = _context23.next) {
         case 0:
-          _req$body10 = req.body, codigo_producto = _req$body10.codigo_producto, cantidad = _req$body10.cantidad, observaciones = _req$body10.observaciones;
+          _req$body0 = req.body, codigo_producto = _req$body0.codigo_producto, cantidad = _req$body0.cantidad, observaciones = _req$body0.observaciones;
           codigo_producto = (_codigo_producto4 = codigo_producto) === null || _codigo_producto4 === void 0 ? void 0 : _codigo_producto4.trim();
           cantidad = Number.parseInt(cantidad, 10);
           id_usuario = Number.parseInt(req.user.id_usuario, 10);

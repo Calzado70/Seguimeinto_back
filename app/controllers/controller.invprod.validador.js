@@ -197,11 +197,12 @@ export const compararConteos = ruta(async (req, res) => {
       // Inventario Inicial no guarda lecturas aquí: no hay con qué compararlo.
       if (carga.id_origen === null) continue;
       // Si alguien escaneó después de exportar, el archivo ya no está completo.
-      // En Materia Prima también cuenta un cambio de UM o de talla (catálogo o tabla).
+      // También cuenta un cambio de talla (SKU 444 en TERMINADA) y, en Materia Prima, de UM.
       const actuales = mp ? await filasConteoMateria(con, zona, n) : await filasConteo(con, zona.id, n);
-      const campos = ["pareja", "codigo", "sku", "cantidad", ...(mp ? ["talla"] : [])];
+      const campos = ["pareja", "codigo", "sku", "cantidad", "talla"];
       if (huella(actuales, campos) !== huella(carga.filas, campos)) {
-        throw new ErrorDatos(409, `Hay lecturas nuevas${mp ? " o cambios de UM" : ""} en el Conteo ${n}. Expórtalo y cárgalo otra vez.`);
+        const cambios = mp ? " o cambios de UM" : zona.tipo === "TERMINADA" ? " o cambios de talla" : "";
+        throw new ErrorDatos(409, `Hay lecturas nuevas${cambios} en el Conteo ${n}. Expórtalo y cárgalo otra vez.`);
       }
     }
     const { iguales, diferencias, errores } = comparar(...cargas);

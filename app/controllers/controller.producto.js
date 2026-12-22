@@ -12,6 +12,7 @@ import {
   registrarAuditoria,
 } from "../utils/auditoria";
 import { config } from "dotenv";
+import { texto, enteroPositivo, largo } from "../utils/validar";
 config();
 
 const consultar_inventario = async (req, res) => {
@@ -229,7 +230,8 @@ const agregar_producto_sesion = async (req, res) => {
       "El cÃ³digo del producto debe ser una cadena no vacÃ­a",
     );
   }
-  if (!cantidad || isNaN(cantidad) || cantidad <= 0) {
+  // Antes "2.7" se guardaba como 2: ahora se rechaza.
+  if (!enteroPositivo(cantidad)) {
     return error(
       req,
       res,
@@ -254,8 +256,9 @@ const agregar_producto_sesion = async (req, res) => {
     } else {
       error(req, res, 400, mensaje);
     }
-  } catch (error) {
-    console.error("Error al agregar producto a la sesiÃ³n:", error);
+  } catch (err) {
+    // Antes el catch se llamaba `error` y tapaba la función: la petición se quedaba sin respuesta.
+    console.error("Error al agregar producto a la sesiÃ³n:", err);
     error(
       req,
       res,
@@ -1230,12 +1233,22 @@ const listar_productos = async (req, res) => {
   }
 };
 
-const crear_catalogo = async (req, res) => {
-  const { referencia, sku, codigo_barras } = req.body;
+/** Referencia, SKU y código del catálogo, recortados. Devuelve { datos } o { mensaje }. */
+function datosCatalogo(body) {
+  const referencia = texto(body.referencia);
+  const sku = texto(body.sku);
+  const codigo_barras = texto(body.codigo_barras);
+  if (!referencia || !sku || !codigo_barras) return { mensaje: "Todos los campos son obligatorios" };
+  const largoMal = largo(referencia, "La referencia", 1, 150) || largo(sku, "El SKU", 1, 100)
+    || largo(codigo_barras, "El código de barras", 1, 50);
+  if (largoMal) return { mensaje: largoMal };
+  return { datos: { referencia, sku, codigo_barras } };
+}
 
-  if (!referencia || !sku || !codigo_barras) {
-    return error(req, res, 400, "Todos los campos son obligatorios");
-  }
+const crear_catalogo = async (req, res) => {
+  const revision = datosCatalogo(req.body);
+  if (revision.mensaje) return error(req, res, 400, revision.mensaje);
+  const { referencia, sku, codigo_barras } = revision.datos;
 
   try {
     const [resultado] = await poolBetrost.query(
@@ -1270,7 +1283,7 @@ VALUES
     console.error(err);
 
     if (err.errno === 1062) {
-      return error(req, res, 400, "El cÃ³digo ya existe");
+      return error(req, res, 400, "El código de barras ya existe en el catálogo");
     }
 
     return error(req, res, 500, "Error creando producto");
@@ -1278,13 +1291,18 @@ VALUES
 };
 
 const actualizar_catalogo = async (req, res) => {
-  const { id_catalogo, referencia, sku, codigo_barras } = req.body;
+  const id_catalogo = enteroPositivo(req.body.id_catalogo);
+  if (!id_catalogo) return error(req, res, 400, "Falta el producto a actualizar");
+  const revision = datosCatalogo(req.body);
+  if (revision.mensaje) return error(req, res, 400, revision.mensaje);
+  const { referencia, sku, codigo_barras } = revision.datos;
 
   try {
     const [previo] = await poolBetrost.query(
       `SELECT referencia, sku, codigo_barras FROM catalogo_productos WHERE id_catalogo = ?`,
       [id_catalogo],
     );
+    if (!previo.length) return error(req, res, 404, "El producto no existe en el catálogo");
 
     await poolBetrost.query(
       `
@@ -1317,6 +1335,9 @@ WHERE id_catalogo=?
     });
   } catch (err) {
     console.error(err);
+    if (err.errno === 1062) {
+      return error(req, res, 400, "El código de barras ya existe en el catálogo");
+    }
 
     return error(req, res, 500, "Error actualizando catÃ¡logo");
   }

@@ -4,7 +4,7 @@ var _interopRequireDefault = require("@babel/runtime/helpers/interopRequireDefau
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.renombrar = exports.listarLecturas = exports.listarInventarios = exports.listar = exports.exportarConteo = exports.editarLectura = exports.crearInventario = exports.crear = exports.consultarSku = exports.cambiarSku = exports.borrarLectura = exports.borrar = exports.agregarLectura = exports.ZONAS_TERMINADAS = exports.MIME_XLSX = exports.MENSAJE_SKU_AJENO = void 0;
+exports.renombrar = exports.listarLecturas = exports.listarInventarios = exports.listar = exports.exportarConteo = exports.editarLectura = exports.crearInventario = exports.crear = exports.consultarSku = exports.cambiarTalla = exports.cambiarSku = exports.borrarLectura = exports.borrar = exports.agregarLectura = exports.ZONAS_TERMINADAS = exports.MIME_XLSX = exports.MENSAJE_SKU_AJENO = void 0;
 var _toConsumableArray2 = _interopRequireDefault(require("@babel/runtime/helpers/toConsumableArray"));
 var _objectWithoutProperties2 = _interopRequireDefault(require("@babel/runtime/helpers/objectWithoutProperties"));
 var _regenerator = _interopRequireDefault(require("@babel/runtime/regenerator"));
@@ -49,28 +49,28 @@ function existeInventario(_x) {
   return _existeInventario.apply(this, arguments);
 }
 function _existeInventario() {
-  _existeInventario = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee15(id) {
+  _existeInventario = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee17(id) {
     var _yield$poolBetrost$qu14, _yield$poolBetrost$qu15, _yield$poolBetrost$qu16, inv;
-    return _regenerator["default"].wrap(function (_context15) {
-      while (1) switch (_context15.prev = _context15.next) {
+    return _regenerator["default"].wrap(function (_context17) {
+      while (1) switch (_context17.prev = _context17.next) {
         case 0:
-          _context15.next = 1;
+          _context17.next = 1;
           return _mysqlDb["default"].query("SELECT id FROM invprod_inventario WHERE id = ?", [id]);
         case 1:
-          _yield$poolBetrost$qu14 = _context15.sent;
+          _yield$poolBetrost$qu14 = _context17.sent;
           _yield$poolBetrost$qu15 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu14, 1);
           _yield$poolBetrost$qu16 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu15[0], 1);
           inv = _yield$poolBetrost$qu16[0];
           if (inv) {
-            _context15.next = 2;
+            _context17.next = 2;
             break;
           }
           throw new _comun.ErrorDatos(404, "El inventario no existe.");
         case 2:
         case "end":
-          return _context15.stop();
+          return _context17.stop();
       }
-    }, _callee15);
+    }, _callee17);
   }));
   return _existeInventario.apply(this, arguments);
 }
@@ -224,34 +224,34 @@ function noEsFija(_x9, _x0) {
   return _noEsFija.apply(this, arguments);
 }
 function _noEsFija() {
-  _noEsFija = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee16(tipo, req) {
+  _noEsFija = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee18(tipo, req) {
     var _yield$poolBetrost$qu17, _yield$poolBetrost$qu18, _yield$poolBetrost$qu19, zona;
-    return _regenerator["default"].wrap(function (_context16) {
-      while (1) switch (_context16.prev = _context16.next) {
+    return _regenerator["default"].wrap(function (_context18) {
+      while (1) switch (_context18.prev = _context18.next) {
         case 0:
           if (!(tipo !== "zonas")) {
-            _context16.next = 1;
+            _context18.next = 1;
             break;
           }
-          return _context16.abrupt("return");
+          return _context18.abrupt("return");
         case 1:
-          _context16.next = 2;
+          _context18.next = 2;
           return _mysqlDb["default"].query("SELECT tipo FROM invprod_zona WHERE id = ? AND id_inventario = ?", [req.params.idItem, req.params.id]);
         case 2:
-          _yield$poolBetrost$qu17 = _context16.sent;
+          _yield$poolBetrost$qu17 = _context18.sent;
           _yield$poolBetrost$qu18 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu17, 1);
           _yield$poolBetrost$qu19 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu18[0], 1);
           zona = _yield$poolBetrost$qu19[0];
           if (!((zona === null || zona === void 0 ? void 0 : zona.tipo) === "TERMINADA")) {
-            _context16.next = 3;
+            _context18.next = 3;
             break;
           }
           throw new _comun.ErrorDatos(409, "Las zonas TERMINADA son fijas: no se pueden renombrar ni eliminar.");
         case 3:
         case "end":
-          return _context16.stop();
+          return _context18.stop();
       }
-    }, _callee16);
+    }, _callee18);
   }));
   return _noEsFija.apply(this, arguments);
 }
@@ -450,24 +450,24 @@ function buscarEnCatalogo(_x17, _x18) {
   return _buscarEnCatalogo.apply(this, arguments);
 }
 function _buscarEnCatalogo() {
-  _buscarEnCatalogo = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee17(con, sku) {
-    var _yield$con$query11, _yield$con$query12, filas;
-    return _regenerator["default"].wrap(function (_context17) {
-      while (1) switch (_context17.prev = _context17.next) {
+  _buscarEnCatalogo = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee19(con, sku) {
+    var _yield$con$query13, _yield$con$query14, filas;
+    return _regenerator["default"].wrap(function (_context19) {
+      while (1) switch (_context19.prev = _context19.next) {
         case 0:
-          _context17.next = 1;
+          _context19.next = 1;
           return con.query("SELECT DISTINCT TRIM(sku) AS sku, TRIM(referencia) AS referencia FROM catalogo_productos\n     WHERE TRIM(sku) = ? AND estado = 'ACTIVO' AND TRIM(referencia) <> ''\n     ORDER BY referencia", [sku]);
         case 1:
-          _yield$con$query11 = _context17.sent;
-          _yield$con$query12 = (0, _slicedToArray2["default"])(_yield$con$query11, 1);
-          filas = _yield$con$query12[0];
+          _yield$con$query13 = _context19.sent;
+          _yield$con$query14 = (0, _slicedToArray2["default"])(_yield$con$query13, 1);
+          filas = _yield$con$query14[0];
           if (filas.length) {
-            _context17.next = 2;
+            _context19.next = 2;
             break;
           }
           throw new _comun.ErrorDatos(404, "No se encontr\xF3 el producto con SKU ".concat(sku, "."));
         case 2:
-          return _context17.abrupt("return", {
+          return _context19.abrupt("return", {
             sku: filas[0].sku,
             referencias: filas.map(function (f) {
               return f.referencia;
@@ -475,9 +475,9 @@ function _buscarEnCatalogo() {
           });
         case 3:
         case "end":
-          return _context17.stop();
+          return _context19.stop();
       }
-    }, _callee17);
+    }, _callee19);
   }));
   return _buscarEnCatalogo.apply(this, arguments);
 }
@@ -498,10 +498,10 @@ function skusDelCodigo(_x19, _x20) {
  * no está asociado al código escaneado.
  */
 function _skusDelCodigo() {
-  _skusDelCodigo = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee18(con, codigo) {
-    var base, mapa, agregar, _yield$con$query13, _yield$con$query14, catalogo, _yield$con$query15, _yield$con$query16, extra;
-    return _regenerator["default"].wrap(function (_context18) {
-      while (1) switch (_context18.prev = _context18.next) {
+  _skusDelCodigo = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee20(con, codigo) {
+    var base, mapa, agregar, _yield$con$query15, _yield$con$query16, catalogo, _yield$con$query17, _yield$con$query18, extra;
+    return _regenerator["default"].wrap(function (_context20) {
+      while (1) switch (_context20.prev = _context20.next) {
         case 0:
           base = codigo.slice(0, -2);
           mapa = new Map();
@@ -511,30 +511,30 @@ function _skusDelCodigo() {
             if (!mapa.has(clave)) mapa.set(clave, new Set());
             if (referencia) mapa.get(clave).add(String(referencia).trim().toUpperCase());
           }; // `base` solo tiene letras y números: no trae comodines de LIKE.
-          _context18.next = 1;
+          _context20.next = 1;
           return con.query("SELECT DISTINCT TRIM(sku) AS sku, TRIM(referencia) AS referencia FROM catalogo_productos\n     WHERE estado = 'ACTIVO' AND (TRIM(referencia) LIKE CONCAT(?, '%') OR TRIM(codigo_barras) LIKE CONCAT(?, '__'))", [base, base]);
         case 1:
-          _yield$con$query13 = _context18.sent;
-          _yield$con$query14 = (0, _slicedToArray2["default"])(_yield$con$query13, 1);
-          catalogo = _yield$con$query14[0];
+          _yield$con$query15 = _context20.sent;
+          _yield$con$query16 = (0, _slicedToArray2["default"])(_yield$con$query15, 1);
+          catalogo = _yield$con$query16[0];
           catalogo.forEach(function (f) {
             return agregar(f.sku, f.referencia);
           });
-          _context18.next = 2;
+          _context20.next = 2;
           return con.query("SELECT DISTINCT TRIM(sku) AS sku FROM sku_productos WHERE codigo LIKE CONCAT(?, '__')", [base]);
         case 2:
-          _yield$con$query15 = _context18.sent;
-          _yield$con$query16 = (0, _slicedToArray2["default"])(_yield$con$query15, 1);
-          extra = _yield$con$query16[0];
+          _yield$con$query17 = _context20.sent;
+          _yield$con$query18 = (0, _slicedToArray2["default"])(_yield$con$query17, 1);
+          extra = _yield$con$query18[0];
           extra.forEach(function (f) {
             return agregar(f.sku);
           });
-          return _context18.abrupt("return", mapa);
+          return _context20.abrupt("return", mapa);
         case 3:
         case "end":
-          return _context18.stop();
+          return _context20.stop();
       }
-    }, _callee18);
+    }, _callee20);
   }));
   return _skusDelCodigo.apply(this, arguments);
 }
@@ -542,24 +542,24 @@ function referenciasPermitidas(_x21, _x22, _x23) {
   return _referenciasPermitidas.apply(this, arguments);
 } // Con ?codigo= se valida que el SKU sea de ese producto y se filtran las referencias.
 function _referenciasPermitidas() {
-  _referenciasPermitidas = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee19(con, codigo, cat) {
+  _referenciasPermitidas = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee21(con, codigo, cat) {
     var asociados, propias, filtradas;
-    return _regenerator["default"].wrap(function (_context19) {
-      while (1) switch (_context19.prev = _context19.next) {
+    return _regenerator["default"].wrap(function (_context21) {
+      while (1) switch (_context21.prev = _context21.next) {
         case 0:
-          _context19.next = 1;
+          _context21.next = 1;
           return skusDelCodigo(con, codigo);
         case 1:
-          asociados = _context19.sent;
+          asociados = _context21.sent;
           if (asociados.size) {
-            _context19.next = 2;
+            _context21.next = 2;
             break;
           }
           throw new _comun.ErrorDatos(400, "El c\xF3digo ".concat(codigo, " no tiene SKU asociados en el cat\xE1logo. No se puede validar el SKU."));
         case 2:
           propias = asociados.get(cat.sku.toUpperCase());
           if (propias) {
-            _context19.next = 3;
+            _context21.next = 3;
             break;
           }
           throw new _comun.ErrorDatos(400, MENSAJE_SKU_AJENO);
@@ -568,12 +568,12 @@ function _referenciasPermitidas() {
           filtradas = cat.referencias.filter(function (r) {
             return propias.has(r.toUpperCase());
           });
-          return _context19.abrupt("return", filtradas.length ? filtradas : cat.referencias);
+          return _context21.abrupt("return", filtradas.length ? filtradas : cat.referencias);
         case 4:
         case "end":
-          return _context19.stop();
+          return _context21.stop();
       }
-    }, _callee19);
+    }, _callee21);
   }));
   return _referenciasPermitidas.apply(this, arguments);
 }
@@ -614,22 +614,22 @@ function productoPorSku(_x26, _x27, _x28, _x29) {
   return _productoPorSku.apply(this, arguments);
 }
 function _productoPorSku() {
-  _productoPorSku = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee20(con, codigo, sku, referenciaElegida) {
+  _productoPorSku = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee22(con, codigo, sku, referenciaElegida) {
     var cat, referencias, referencia, elegida;
-    return _regenerator["default"].wrap(function (_context20) {
-      while (1) switch (_context20.prev = _context20.next) {
+    return _regenerator["default"].wrap(function (_context22) {
+      while (1) switch (_context22.prev = _context22.next) {
         case 0:
-          _context20.next = 1;
+          _context22.next = 1;
           return buscarEnCatalogo(con, sku);
         case 1:
-          cat = _context20.sent;
-          _context20.next = 2;
+          cat = _context22.sent;
+          _context22.next = 2;
           return referenciasPermitidas(con, codigo, cat);
         case 2:
-          referencias = _context20.sent;
+          referencias = _context22.sent;
           referencia = referencias.length === 1 ? referencias[0] : null;
           if (!(referenciaElegida !== undefined && referenciaElegida !== null && referenciaElegida !== "")) {
-            _context20.next = 3;
+            _context22.next = 3;
             break;
           }
           elegida = String(referenciaElegida).trim();
@@ -637,18 +637,18 @@ function _productoPorSku() {
             return r.toUpperCase() === elegida.toUpperCase();
           });
           if (referencia) {
-            _context20.next = 3;
+            _context22.next = 3;
             break;
           }
           throw new _comun.ErrorDatos(400, "La referencia ".concat(elegida, " no pertenece al SKU ").concat(cat.sku, "."));
         case 3:
           if (referencia) {
-            _context20.next = 4;
+            _context22.next = 4;
             break;
           }
           throw new _comun.ErrorDatos(400, "El SKU ".concat(cat.sku, " tiene varias referencias: escoge una."));
         case 4:
-          return _context20.abrupt("return", {
+          return _context22.abrupt("return", {
             sku: cat.sku,
             referencia: referencia,
             talla: codigo.slice(-2),
@@ -656,9 +656,9 @@ function _productoPorSku() {
           });
         case 5:
         case "end":
-          return _context20.stop();
+          return _context22.stop();
       }
-    }, _callee20);
+    }, _callee22);
   }));
   return _productoPorSku.apply(this, arguments);
 }
@@ -673,42 +673,42 @@ function datosProducto(_x30, _x31) {
  * - Al editar o borrar sin SKU: la fila pendiente.
  */
 function _datosProducto() {
-  _datosProducto = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee21(con, codigo) {
-    var _yield$con$query17, _yield$con$query18, _yield$con$query18$, cat, _ref16, _ref17, _ref17$, extra, encontrado, sku, talla, advertencias, _t15;
-    return _regenerator["default"].wrap(function (_context21) {
-      while (1) switch (_context21.prev = _context21.next) {
+  _datosProducto = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee23(con, codigo) {
+    var _yield$con$query19, _yield$con$query20, _yield$con$query20$, cat, _ref18, _ref19, _ref19$, extra, encontrado, sku, talla, advertencias, _t15;
+    return _regenerator["default"].wrap(function (_context23) {
+      while (1) switch (_context23.prev = _context23.next) {
         case 0:
-          _context21.next = 1;
+          _context23.next = 1;
           return con.query("SELECT sku, referencia FROM catalogo_productos WHERE codigo_barras = ? AND estado = 'ACTIVO' LIMIT 1", [codigo]);
         case 1:
-          _yield$con$query17 = _context21.sent;
-          _yield$con$query18 = (0, _slicedToArray2["default"])(_yield$con$query17, 1);
-          _yield$con$query18$ = (0, _slicedToArray2["default"])(_yield$con$query18[0], 1);
-          cat = _yield$con$query18$[0];
+          _yield$con$query19 = _context23.sent;
+          _yield$con$query20 = (0, _slicedToArray2["default"])(_yield$con$query19, 1);
+          _yield$con$query20$ = (0, _slicedToArray2["default"])(_yield$con$query20[0], 1);
+          cat = _yield$con$query20$[0];
           if (!cat) {
-            _context21.next = 2;
+            _context23.next = 2;
             break;
           }
           _t15 = [[null]];
-          _context21.next = 4;
+          _context23.next = 4;
           break;
         case 2:
-          _context21.next = 3;
+          _context23.next = 3;
           return con.query("SELECT sku FROM sku_productos WHERE codigo = ? LIMIT 1", [codigo]);
         case 3:
-          _t15 = _context21.sent;
+          _t15 = _context23.sent;
         case 4:
-          _ref16 = _t15;
-          _ref17 = (0, _slicedToArray2["default"])(_ref16, 1);
-          _ref17$ = (0, _slicedToArray2["default"])(_ref17[0], 1);
-          extra = _ref17$[0];
+          _ref18 = _t15;
+          _ref19 = (0, _slicedToArray2["default"])(_ref18, 1);
+          _ref19$ = (0, _slicedToArray2["default"])(_ref19[0], 1);
+          extra = _ref19$[0];
           // El catálogo tiene valores con espacios al final.
           encontrado = String((cat === null || cat === void 0 ? void 0 : cat.sku) || (extra === null || extra === void 0 ? void 0 : extra.sku) || "").trim();
           sku = encontrado && encontrado !== "NA" ? encontrado : "N/A";
           talla = codigo.slice(-2);
           advertencias = [];
           if (sku === "N/A") advertencias.push("El código no tiene SKU registrado.");
-          return _context21.abrupt("return", {
+          return _context23.abrupt("return", {
             sku: sku,
             referencia: String((cat === null || cat === void 0 ? void 0 : cat.referencia) || "").trim() || "N/A",
             talla: talla,
@@ -716,9 +716,9 @@ function _datosProducto() {
           });
         case 5:
         case "end":
-          return _context21.stop();
+          return _context23.stop();
       }
-    }, _callee21);
+    }, _callee23);
   }));
   return _datosProducto.apply(this, arguments);
 }
@@ -731,39 +731,39 @@ function skuDeLaFila(_x32, _x33, _x34) {
  * y UM salen del catálogo (o N/A) y no hay regla de talla de 33 a 48.
  */
 function _skuDeLaFila() {
-  _skuDeLaFila = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee22(con, req, _ref0) {
-    var _req$body$sku;
-    var zona, conteo, pareja, codigo, sumar, escrito, _yield$con$query19, _yield$con$query20, _yield$con$query20$, ultima;
-    return _regenerator["default"].wrap(function (_context22) {
-      while (1) switch (_context22.prev = _context22.next) {
+  _skuDeLaFila = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee24(con, req, _ref0) {
+    var _req$body$sku2;
+    var zona, conteo, pareja, codigo, sumar, escrito, _yield$con$query21, _yield$con$query22, _yield$con$query22$, ultima;
+    return _regenerator["default"].wrap(function (_context24) {
+      while (1) switch (_context24.prev = _context24.next) {
         case 0:
           zona = _ref0.zona, conteo = _ref0.conteo, pareja = _ref0.pareja, codigo = _ref0.codigo, sumar = _ref0.sumar;
-          escrito = String((_req$body$sku = req.body.sku) !== null && _req$body$sku !== void 0 ? _req$body$sku : "").trim();
+          escrito = String((_req$body$sku2 = req.body.sku) !== null && _req$body$sku2 !== void 0 ? _req$body$sku2 : "").trim();
           if (!escrito) {
-            _context22.next = 1;
+            _context24.next = 1;
             break;
           }
-          return _context22.abrupt("return", skuValido(escrito));
+          return _context24.abrupt("return", skuValido(escrito));
         case 1:
           if (sumar) {
-            _context22.next = 2;
+            _context24.next = 2;
             break;
           }
-          return _context22.abrupt("return", "");
+          return _context24.abrupt("return", "");
         case 2:
-          _context22.next = 3;
+          _context24.next = 3;
           return con.query("SELECT sku FROM invprod_lectura\n     WHERE id_zona = ? AND conteo = ? AND id_pareja = ? AND codigo = ?\n     GROUP BY sku HAVING SUM(cantidad) > 0 ORDER BY MAX(id) DESC LIMIT 1", [zona.id, conteo, pareja.id, codigo]);
         case 3:
-          _yield$con$query19 = _context22.sent;
-          _yield$con$query20 = (0, _slicedToArray2["default"])(_yield$con$query19, 1);
-          _yield$con$query20$ = (0, _slicedToArray2["default"])(_yield$con$query20[0], 1);
-          ultima = _yield$con$query20$[0];
-          return _context22.abrupt("return", ultima ? ultima.sku : "");
+          _yield$con$query21 = _context24.sent;
+          _yield$con$query22 = (0, _slicedToArray2["default"])(_yield$con$query21, 1);
+          _yield$con$query22$ = (0, _slicedToArray2["default"])(_yield$con$query22[0], 1);
+          ultima = _yield$con$query22$[0];
+          return _context24.abrupt("return", ultima ? ultima.sku : "");
         case 4:
         case "end":
-          return _context22.stop();
+          return _context24.stop();
       }
-    }, _callee22);
+    }, _callee24);
   }));
   return _skuDeLaFila.apply(this, arguments);
 }
@@ -771,81 +771,81 @@ function guardarLectura(_x35, _x36, _x37) {
   return _guardarLectura.apply(this, arguments);
 }
 function _guardarLectura() {
-  _guardarLectura = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee25(req, calcular, accion) {
+  _guardarLectura = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee27(req, calcular, accion) {
     var mp,
       _req$body2,
       uuid,
       id_pareja,
       conteo,
       codigo,
-      _args25 = arguments;
-    return _regenerator["default"].wrap(function (_context25) {
-      while (1) switch (_context25.prev = _context25.next) {
+      _args27 = arguments;
+    return _regenerator["default"].wrap(function (_context27) {
+      while (1) switch (_context27.prev = _context27.next) {
         case 0:
-          mp = _args25.length > 3 && _args25[3] !== undefined ? _args25[3] : false;
+          mp = _args27.length > 3 && _args27[3] !== undefined ? _args27[3] : false;
           _req$body2 = req.body, uuid = _req$body2.uuid, id_pareja = _req$body2.id_pareja;
           conteo = conteoValido(req.body.conteo);
           codigo = (0, _reglas.normalizarCodigo)(req.body.codigo);
           if (UUID.test(uuid || "")) {
-            _context25.next = 1;
+            _context27.next = 1;
             break;
           }
           throw new _comun.ErrorDatos(400, "Falta el identificador de la lectura.");
         case 1:
           if (!(codigo.length < 3 || codigo.length > 50)) {
-            _context25.next = 2;
+            _context27.next = 2;
             break;
           }
           throw new _comun.ErrorDatos(400, "El código no es válido.");
         case 2:
           if (!(!mp && !accion && !(0, _reglas.tallaValida)(codigo))) {
-            _context25.next = 3;
+            _context27.next = 3;
             break;
           }
           throw new _comun.ErrorDatos(400, _reglas.MENSAJE_TALLA);
         case 3:
-          return _context25.abrupt("return", (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
-            var _ref18 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee24(con) {
-              var zona, terminada, _yield$con$query21, _yield$con$query22, _yield$con$query22$, previa, _yield$con$query23, _yield$con$query24, _yield$con$query24$, pareja, sku, filtro, clave, _yield$con$query25, _yield$con$query26, _yield$con$query26$, total, _yield$con$query27, _yield$con$query28, _yield$con$query28$, anterior, producto, leer, escrito, incompleto, _req$body$referencia2, elegida, cambio, _req$user$id_usuario3, _req$user3, guardado;
-              return _regenerator["default"].wrap(function (_context24) {
-                while (1) switch (_context24.prev = _context24.next) {
+          return _context27.abrupt("return", (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
+            var _ref20 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee26(con) {
+              var zona, terminada, _yield$con$query23, _yield$con$query24, _yield$con$query24$, previa, _yield$con$query25, _yield$con$query26, _yield$con$query26$, pareja, sku, filtro, clave, _yield$con$query27, _yield$con$query28, _yield$con$query28$, total, _yield$con$query29, _yield$con$query30, _yield$con$query30$, anterior, producto, leer, escrito, incompleto, _req$body$referencia2, elegida, cambio, _req$user$id_usuario3, _req$user3, guardado;
+              return _regenerator["default"].wrap(function (_context26) {
+                while (1) switch (_context26.prev = _context26.next) {
                   case 0:
-                    _context24.next = 1;
+                    _context26.next = 1;
                     return (0, _comun.zonaAbierta)(con, req.params.id);
                   case 1:
-                    zona = _context24.sent;
+                    zona = _context26.sent;
                     terminada = zona.tipo === "TERMINADA"; // Un reenvío por mala red no suma dos veces.
-                    _context24.next = 2;
+                    _context26.next = 2;
                     return con.query("SELECT sku, referencia, talla FROM invprod_lectura WHERE uuid = ?", [uuid]);
                   case 2:
-                    _yield$con$query21 = _context24.sent;
-                    _yield$con$query22 = (0, _slicedToArray2["default"])(_yield$con$query21, 1);
-                    _yield$con$query22$ = (0, _slicedToArray2["default"])(_yield$con$query22[0], 1);
-                    previa = _yield$con$query22$[0];
+                    _yield$con$query23 = _context26.sent;
+                    _yield$con$query24 = (0, _slicedToArray2["default"])(_yield$con$query23, 1);
+                    _yield$con$query24$ = (0, _slicedToArray2["default"])(_yield$con$query24[0], 1);
+                    previa = _yield$con$query24$[0];
                     if (!previa) {
-                      _context24.next = 3;
+                      _context26.next = 3;
                       break;
                     }
-                    return _context24.abrupt("return", _objectSpread({
+                    return _context26.abrupt("return", _objectSpread({
                       codigo: codigo,
                       advertencias: []
                     }, previa));
                   case 3:
                     if (!(zona.estado !== _reglas.ESTADOS.CONTEOS && zona.estado !== _reglas.ESTADOS.VALIDACION)) {
-                      _context24.next = 4;
+                      _context26.next = 4;
                       break;
                     }
                     throw new _comun.ErrorDatos(409, "La zona ya fue comparada. No admite más lecturas.");
                   case 4:
-                    _context24.next = 5;
+                    _context26.next = 5;
                     return con.query("SELECT id FROM invprod_pareja WHERE id = ? AND id_inventario = ?", [id_pareja, zona.id_inventario]);
                   case 5:
-                    _yield$con$query23 = _context24.sent;
-                    _yield$con$query24 = (0, _slicedToArray2["default"])(_yield$con$query23, 1);
-                    _yield$con$query24$ = (0, _slicedToArray2["default"])(_yield$con$query24[0], 1);
-                    pareja = _yield$con$query24$[0];
+                    _yield$con$query25 = _context26.sent;
+                    _yield$con$query26 = (0, _slicedToArray2["default"])(_yield$con$query25, 1);
+                    _yield$con$query26$ = (0, _slicedToArray2["default"])(_yield$con$query26[0], 1);
+                    pareja = _yield$con$query26$[0];
                     if (pareja) {
-                      _context24.next = 6;
+                      _context26.next = 6;
                       break;
                     }
                     throw new _comun.ErrorDatos(404, "La pareja no pertenece a este inventario.");
@@ -853,10 +853,10 @@ function _guardarLectura() {
                     // Zona normal: el producto es el código. Zona TERMINADA: código + SKU digitado.
                     sku = null;
                     if (!terminada) {
-                      _context24.next = 8;
+                      _context26.next = 8;
                       break;
                     }
-                    _context24.next = 7;
+                    _context26.next = 7;
                     return skuDeLaFila(con, req, {
                       zona: zona,
                       conteo: conteo,
@@ -865,51 +865,51 @@ function _guardarLectura() {
                       sumar: !accion
                     });
                   case 7:
-                    sku = _context24.sent;
+                    sku = _context26.sent;
                   case 8:
                     filtro = terminada ? " AND sku = ?" : "";
                     clave = [zona.id, conteo, pareja.id, codigo].concat((0, _toConsumableArray2["default"])(terminada ? [sku] : []));
-                    _context24.next = 9;
+                    _context26.next = 9;
                     return con.query("SELECT COALESCE(SUM(cantidad), 0) AS total FROM invprod_lectura\n       WHERE id_zona = ? AND conteo = ? AND id_pareja = ? AND codigo = ?".concat(filtro), clave);
                   case 9:
-                    _yield$con$query25 = _context24.sent;
-                    _yield$con$query26 = (0, _slicedToArray2["default"])(_yield$con$query25, 1);
-                    _yield$con$query26$ = (0, _slicedToArray2["default"])(_yield$con$query26[0], 1);
-                    total = _yield$con$query26$[0].total;
-                    _context24.next = 10;
-                    return con.query("SELECT sku, referencia, talla FROM invprod_lectura\n       WHERE id_zona = ? AND codigo = ?".concat(filtro, " ORDER BY id LIMIT 1"), [zona.id, codigo].concat((0, _toConsumableArray2["default"])(terminada ? [sku] : [])));
-                  case 10:
-                    _yield$con$query27 = _context24.sent;
+                    _yield$con$query27 = _context26.sent;
                     _yield$con$query28 = (0, _slicedToArray2["default"])(_yield$con$query27, 1);
                     _yield$con$query28$ = (0, _slicedToArray2["default"])(_yield$con$query28[0], 1);
-                    anterior = _yield$con$query28$[0];
+                    total = _yield$con$query28$[0].total;
+                    _context26.next = 10;
+                    return con.query("SELECT sku, referencia, talla FROM invprod_lectura\n       WHERE id_zona = ? AND codigo = ?".concat(filtro, " ORDER BY conteo = ? DESC, id LIMIT 1"), [zona.id, codigo].concat((0, _toConsumableArray2["default"])(terminada ? [sku] : []), [conteo]));
+                  case 10:
+                    _yield$con$query29 = _context26.sent;
+                    _yield$con$query30 = (0, _slicedToArray2["default"])(_yield$con$query29, 1);
+                    _yield$con$query30$ = (0, _slicedToArray2["default"])(_yield$con$query30[0], 1);
+                    anterior = _yield$con$query30$[0];
                     if (!mp) {
-                      _context24.next = 15;
+                      _context26.next = 15;
                       break;
                     }
                     leer = /*#__PURE__*/function () {
-                      var _ref19 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee23() {
-                        return _regenerator["default"].wrap(function (_context23) {
-                          while (1) switch (_context23.prev = _context23.next) {
+                      var _ref21 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee25() {
+                        return _regenerator["default"].wrap(function (_context25) {
+                          while (1) switch (_context25.prev = _context25.next) {
                             case 0:
-                              _context23.next = 1;
+                              _context25.next = 1;
                               return (0, _materia.infoMateria)(con, zona.id_inventario, zona.id, [codigo]);
                             case 1:
-                              return _context23.abrupt("return", _context23.sent.get(codigo));
+                              return _context25.abrupt("return", _context25.sent.get(codigo));
                             case 2:
                             case "end":
-                              return _context23.stop();
+                              return _context25.stop();
                           }
-                        }, _callee23);
+                        }, _callee25);
                       }));
                       return function leer() {
-                        return _ref19.apply(this, arguments);
+                        return _ref21.apply(this, arguments);
                       };
                     }();
-                    _context24.next = 11;
+                    _context26.next = 11;
                     return leer();
                   case 11:
-                    producto = _context24.sent;
+                    producto = _context26.sent;
                     // Lo escrito a mano al registrar solo llena lo que falta: no cambia un dato del catálogo.
                     escrito = Object.fromEntries((accion ? [] : producto.editables).filter(function (c) {
                       var _req$body$c;
@@ -918,43 +918,43 @@ function _guardarLectura() {
                       return [c, req.body[c]];
                     }));
                     if (!Object.keys(escrito).length) {
-                      _context24.next = 14;
+                      _context26.next = 14;
                       break;
                     }
-                    _context24.next = 12;
+                    _context26.next = 12;
                     return (0, _materia.guardarProductoManual)(con, req, zona.id_inventario, codigo, escrito);
                   case 12:
-                    _context24.next = 13;
+                    _context26.next = 13;
                     return leer();
                   case 13:
-                    producto = _context24.sent;
+                    producto = _context26.sent;
                   case 14:
                     incompleto = producto.editables.some(function (c) {
                       return producto[c] === _materia.NA;
                     });
                     producto.advertencias = !accion && !producto.enCatalogo && incompleto ? ["No está en el catálogo. Puedes escribir la referencia y la descripción en la tabla."] : [];
-                    _context24.next = 22;
+                    _context26.next = 22;
                     break;
                   case 15:
                     if (terminada) {
-                      _context24.next = 17;
+                      _context26.next = 17;
                       break;
                     }
-                    _context24.next = 16;
+                    _context26.next = 16;
                     return datosProducto(con, codigo);
                   case 16:
-                    producto = _context24.sent;
+                    producto = _context26.sent;
                     Object.assign(producto, anterior || {});
-                    _context24.next = 22;
+                    _context26.next = 22;
                     break;
                   case 17:
                     if (!anterior) {
-                      _context24.next = 19;
+                      _context26.next = 19;
                       break;
                     }
                     elegida = String((_req$body$referencia2 = req.body.referencia) !== null && _req$body$referencia2 !== void 0 ? _req$body$referencia2 : "").trim();
                     if (!(elegida && elegida.toUpperCase() !== anterior.referencia.toUpperCase())) {
-                      _context24.next = 18;
+                      _context26.next = 18;
                       break;
                     }
                     throw new _comun.ErrorDatos(409, "El c\xF3digo ".concat(codigo, " con SKU ").concat(anterior.sku, " ya se registr\xF3 con la referencia ").concat(anterior.referencia, "."));
@@ -962,11 +962,11 @@ function _guardarLectura() {
                     producto = _objectSpread(_objectSpread({}, anterior), {}, {
                       advertencias: []
                     });
-                    _context24.next = 22;
+                    _context26.next = 22;
                     break;
                   case 19:
                     if (!(sku === "")) {
-                      _context24.next = 20;
+                      _context26.next = 20;
                       break;
                     }
                     // Sin SKU todavía: la fila queda pendiente y se completa en la tabla.
@@ -976,17 +976,17 @@ function _guardarLectura() {
                       talla: codigo.slice(-2),
                       advertencias: []
                     };
-                    _context24.next = 22;
+                    _context26.next = 22;
                     break;
                   case 20:
-                    _context24.next = 21;
+                    _context26.next = 21;
                     return productoPorSku(con, codigo, sku, req.body.referencia);
                   case 21:
-                    producto = _context24.sent;
+                    producto = _context26.sent;
                   case 22:
                     cambio = calcular(Number(total));
                     if (!(cambio !== 0)) {
-                      _context24.next = 24;
+                      _context26.next = 24;
                       break;
                     }
                     // Lo escrito a mano vive en invprod_producto_mp: así se puede corregir después.
@@ -994,14 +994,14 @@ function _guardarLectura() {
                       var _producto$editables, _producto$campo;
                       return (_producto$editables = producto.editables) !== null && _producto$editables !== void 0 && _producto$editables.includes(campo) ? _materia.NA : (_producto$campo = producto[campo]) !== null && _producto$campo !== void 0 ? _producto$campo : null;
                     };
-                    _context24.next = 23;
+                    _context26.next = 23;
                     return con.query("INSERT INTO invprod_lectura\n           (uuid, id_zona, conteo, id_pareja, codigo, sku, referencia, descripcion, talla, cantidad, id_usuario)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [uuid, zona.id, conteo, pareja.id, codigo, producto.sku, guardado("referencia"), guardado("descripcion"), producto.talla, cambio, (_req$user$id_usuario3 = (_req$user3 = req.user) === null || _req$user3 === void 0 ? void 0 : _req$user3.id_usuario) !== null && _req$user$id_usuario3 !== void 0 ? _req$user$id_usuario3 : null]);
                   case 23:
                     if (!accion) {
-                      _context24.next = 24;
+                      _context26.next = 24;
                       break;
                     }
-                    _context24.next = 24;
+                    _context26.next = 24;
                     return (0, _auditoria.registrarAuditoria)(con, req, {
                       tabla: "invprod_lectura",
                       accion: accion,
@@ -1018,24 +1018,24 @@ function _guardarLectura() {
                       }
                     });
                   case 24:
-                    return _context24.abrupt("return", _objectSpread({
+                    return _context26.abrupt("return", _objectSpread({
                       codigo: codigo
                     }, producto));
                   case 25:
                   case "end":
-                    return _context24.stop();
+                    return _context26.stop();
                 }
-              }, _callee24);
+              }, _callee26);
             }));
-            return function (_x50) {
-              return _ref18.apply(this, arguments);
+            return function (_x53) {
+              return _ref20.apply(this, arguments);
             };
           }()));
         case 4:
         case "end":
-          return _context25.stop();
+          return _context27.stop();
       }
-    }, _callee25);
+    }, _callee27);
   }));
   return _guardarLectura.apply(this, arguments);
 }
@@ -1228,7 +1228,7 @@ var cambiarSku = exports.cambiarSku = (0, _comun.ruta)(/*#__PURE__*/function () 
                     throw new _comun.ErrorDatos(404, "Ese registro ya no está en la tabla. Recarga.");
                   case 9:
                     _context11.next = 10;
-                    return con.query("SELECT sku, referencia, talla FROM invprod_lectura\n       WHERE id_zona = ? AND codigo = ? AND sku = ? AND sku <> '' ORDER BY id LIMIT 1", [zona.id, codigo, nuevo]);
+                    return con.query("SELECT sku, referencia, talla FROM invprod_lectura\n       WHERE id_zona = ? AND codigo = ? AND sku = ? AND sku <> ''\n       ORDER BY conteo = ? DESC, id LIMIT 1", [zona.id, codigo, nuevo, conteo]);
                   case 10:
                     _yield$con$query9 = _context11.sent;
                     _yield$con$query0 = (0, _slicedToArray2["default"])(_yield$con$query9, 1);
@@ -1337,72 +1337,90 @@ var cambiarSku = exports.cambiarSku = (0, _comun.ruta)(/*#__PURE__*/function () 
     return _ref12.apply(this, arguments);
   };
 }());
-var exportarConteo = exports.exportarConteo = (0, _comun.ruta)(/*#__PURE__*/function () {
+
+/**
+ * Zona TERMINADA con SKU 444: escoge la talla sin cambiar el código. Vale para
+ * todas las lecturas de ese código en el conteo, también las de otras parejas:
+ * el validador no admite dos tallas para el mismo producto.
+ */
+var cambiarTalla = exports.cambiarTalla = (0, _comun.ruta)(/*#__PURE__*/function () {
   var _ref14 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee14(req, res) {
-    var conteo, buffer;
+    var id_pareja, conteo, codigo, talla;
     return _regenerator["default"].wrap(function (_context14) {
       while (1) switch (_context14.prev = _context14.next) {
         case 0:
-          conteo = conteoValido(req.query.conteo);
-          _context14.next = 1;
+          id_pareja = req.body.id_pareja;
+          conteo = conteoValido(req.body.conteo);
+          codigo = (0, _reglas.normalizarCodigo)(req.body.codigo);
+          talla = typeof req.body.talla === "number" ? String(req.body.talla) : req.body.talla;
+          if (!(typeof talla !== "string" || !/^\d{2}$/.test(talla) || Number(talla) < _reglas.TALLA_LIBRE_MIN || Number(talla) > _reglas.TALLA_LIBRE_MAX)) {
+            _context14.next = 1;
+            break;
+          }
+          throw new _comun.ErrorDatos(400, "La talla debe estar entre ".concat(_reglas.TALLA_LIBRE_MIN, " y ").concat(_reglas.TALLA_LIBRE_MAX, "."));
+        case 1:
+          _context14.next = 2;
           return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
             var _ref15 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee13(con) {
-              var _req$user$id_usuario2, _req$user2;
-              var zona, mp, filas, sinSku, token, archivo, _t14;
+              var _req$body$sku;
+              var zona, _yield$con$query11, _yield$con$query12, _yield$con$query12$, fila;
               return _regenerator["default"].wrap(function (_context13) {
                 while (1) switch (_context13.prev = _context13.next) {
                   case 0:
                     _context13.next = 1;
-                    return (0, _comun.zonaBloqueada)(con, req.params.id);
+                    return (0, _comun.zonaAbierta)(con, req.params.id);
                   case 1:
                     zona = _context13.sent;
-                    _context13.next = 2;
-                    return (0, _comun.esMateriaPrima)(con, zona.id);
+                    if (!(zona.tipo !== "TERMINADA" || String((_req$body$sku = req.body.sku) !== null && _req$body$sku !== void 0 ? _req$body$sku : "").trim() !== _reglas.SKU_TALLA_LIBRE)) {
+                      _context13.next = 2;
+                      break;
+                    }
+                    throw new _comun.ErrorDatos(409, "La talla solo se puede cambiar en las zonas TERMINADA con el SKU ".concat(_reglas.SKU_TALLA_LIBRE, "."));
                   case 2:
-                    mp = _context13.sent;
-                    if (!mp) {
-                      _context13.next = 4;
+                    if (!(zona.estado !== _reglas.ESTADOS.CONTEOS && zona.estado !== _reglas.ESTADOS.VALIDACION)) {
+                      _context13.next = 3;
                       break;
                     }
-                    _context13.next = 3;
-                    return (0, _materia.filasConteoMateria)(con, zona, conteo);
+                    throw new _comun.ErrorDatos(409, "La zona ya fue comparada. No admite cambios.");
                   case 3:
-                    _t14 = _context13.sent;
-                    _context13.next = 6;
-                    break;
+                    _context13.next = 4;
+                    return con.query("SELECT MAX(talla) AS talla, COALESCE(SUM(cantidad), 0) AS total FROM invprod_lectura\n       WHERE id_zona = ? AND conteo = ? AND id_pareja = ? AND codigo = ? AND sku = ?", [zona.id, conteo, Number(id_pareja) || 0, codigo, _reglas.SKU_TALLA_LIBRE]);
                   case 4:
-                    _context13.next = 5;
-                    return (0, _comun.filasConteo)(con, zona.id, conteo);
-                  case 5:
-                    _t14 = _context13.sent;
-                  case 6:
-                    filas = _t14;
-                    sinSku = filas.filter(function (f) {
-                      return !f.sku;
-                    });
-                    if (!sinSku.length) {
-                      _context13.next = 7;
+                    _yield$con$query11 = _context13.sent;
+                    _yield$con$query12 = (0, _slicedToArray2["default"])(_yield$con$query11, 1);
+                    _yield$con$query12$ = (0, _slicedToArray2["default"])(_yield$con$query12[0], 1);
+                    fila = _yield$con$query12$[0];
+                    if (!(Number(fila.total) <= 0)) {
+                      _context13.next = 5;
                       break;
                     }
-                    throw new _comun.ErrorDatos(409, "Hay ".concat(sinSku.length, " c\xF3digo(s) sin SKU en el Conteo ").concat(conteo, ": ") + "".concat(sinSku.map(function (f) {
-                      return f.codigo;
-                    }).join(", "), ". Escribe el SKU en la tabla antes de exportar."));
+                    throw new _comun.ErrorDatos(404, "Ese registro ya no está en la tabla. Recarga.");
+                  case 5:
+                    if (!(fila.talla === talla)) {
+                      _context13.next = 6;
+                      break;
+                    }
+                    return _context13.abrupt("return");
+                  case 6:
+                    _context13.next = 7;
+                    return con.query("UPDATE invprod_lectura SET talla = ?, fecha = fecha\n       WHERE id_zona = ? AND conteo = ? AND codigo = ? AND sku = ?", [talla, zona.id, conteo, codigo, _reglas.SKU_TALLA_LIBRE]);
                   case 7:
-                    // Vacío es válido: la pareja contó y no encontró nada.
-                    token = (0, _nodeCrypto.randomUUID)();
                     _context13.next = 8;
-                    return (0, _excel.crearConteo)({
-                      token: token,
-                      filas: filas,
-                      materia: mp
+                    return (0, _auditoria.registrarAuditoria)(con, req, {
+                      tabla: "invprod_lectura",
+                      accion: "MODIFICAR",
+                      id_registro: zona.id,
+                      datos_antes: {
+                        codigo: codigo,
+                        sku: _reglas.SKU_TALLA_LIBRE,
+                        conteo: conteo,
+                        talla: fila.talla
+                      },
+                      datos_despues: {
+                        talla: talla
+                      }
                     });
                   case 8:
-                    archivo = _context13.sent;
-                    _context13.next = 9;
-                    return con.query("INSERT INTO invprod_archivo (token, id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)\n       VALUES (?, ?, ?, ?, 'EXPORTADO', ?, ?, ?, ?)", [token, zona.id, "CONTEO_".concat(conteo), zona.ronda_base, (0, _nodeCrypto.createHash)("sha256").update(archivo).digest("hex"), "Conteo_".concat(conteo, ".xlsx"), JSON.stringify(filas), (_req$user$id_usuario2 = (_req$user2 = req.user) === null || _req$user2 === void 0 ? void 0 : _req$user2.id_usuario) !== null && _req$user$id_usuario2 !== void 0 ? _req$user$id_usuario2 : null]);
-                  case 9:
-                    return _context13.abrupt("return", archivo);
-                  case 10:
                   case "end":
                     return _context13.stop();
                 }
@@ -1412,10 +1430,13 @@ var exportarConteo = exports.exportarConteo = (0, _comun.ruta)(/*#__PURE__*/func
               return _ref15.apply(this, arguments);
             };
           }());
-        case 1:
-          buffer = _context14.sent;
-          res.type(MIME_XLSX).send(buffer);
         case 2:
+          (0, _browser.success)(req, res, 200, {
+            codigo: codigo,
+            sku: _reglas.SKU_TALLA_LIBRE,
+            talla: talla
+          });
+        case 3:
         case "end":
           return _context14.stop();
       }
@@ -1423,5 +1444,93 @@ var exportarConteo = exports.exportarConteo = (0, _comun.ruta)(/*#__PURE__*/func
   }));
   return function (_x47, _x48) {
     return _ref14.apply(this, arguments);
+  };
+}());
+var exportarConteo = exports.exportarConteo = (0, _comun.ruta)(/*#__PURE__*/function () {
+  var _ref16 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee16(req, res) {
+    var conteo, buffer;
+    return _regenerator["default"].wrap(function (_context16) {
+      while (1) switch (_context16.prev = _context16.next) {
+        case 0:
+          conteo = conteoValido(req.query.conteo);
+          _context16.next = 1;
+          return (0, _comun.transaccion)(_mysqlDb["default"], /*#__PURE__*/function () {
+            var _ref17 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee15(con) {
+              var _req$user$id_usuario2, _req$user2;
+              var zona, mp, filas, sinSku, token, archivo, _t14;
+              return _regenerator["default"].wrap(function (_context15) {
+                while (1) switch (_context15.prev = _context15.next) {
+                  case 0:
+                    _context15.next = 1;
+                    return (0, _comun.zonaBloqueada)(con, req.params.id);
+                  case 1:
+                    zona = _context15.sent;
+                    _context15.next = 2;
+                    return (0, _comun.esMateriaPrima)(con, zona.id);
+                  case 2:
+                    mp = _context15.sent;
+                    if (!mp) {
+                      _context15.next = 4;
+                      break;
+                    }
+                    _context15.next = 3;
+                    return (0, _materia.filasConteoMateria)(con, zona, conteo);
+                  case 3:
+                    _t14 = _context15.sent;
+                    _context15.next = 6;
+                    break;
+                  case 4:
+                    _context15.next = 5;
+                    return (0, _comun.filasConteo)(con, zona.id, conteo);
+                  case 5:
+                    _t14 = _context15.sent;
+                  case 6:
+                    filas = _t14;
+                    sinSku = filas.filter(function (f) {
+                      return !f.sku;
+                    });
+                    if (!sinSku.length) {
+                      _context15.next = 7;
+                      break;
+                    }
+                    throw new _comun.ErrorDatos(409, "Hay ".concat(sinSku.length, " c\xF3digo(s) sin SKU en el Conteo ").concat(conteo, ": ") + "".concat(sinSku.map(function (f) {
+                      return f.codigo;
+                    }).join(", "), ". Escribe el SKU en la tabla antes de exportar."));
+                  case 7:
+                    // Vacío es válido: la pareja contó y no encontró nada.
+                    token = (0, _nodeCrypto.randomUUID)();
+                    _context15.next = 8;
+                    return (0, _excel.crearConteo)({
+                      token: token,
+                      filas: filas,
+                      materia: mp
+                    });
+                  case 8:
+                    archivo = _context15.sent;
+                    _context15.next = 9;
+                    return con.query("INSERT INTO invprod_archivo (token, id_zona, tipo, ronda, sentido, sha256, nombre, filas, id_usuario)\n       VALUES (?, ?, ?, ?, 'EXPORTADO', ?, ?, ?, ?)", [token, zona.id, "CONTEO_".concat(conteo), zona.ronda_base, (0, _nodeCrypto.createHash)("sha256").update(archivo).digest("hex"), "Conteo_".concat(conteo, ".xlsx"), JSON.stringify(filas), (_req$user$id_usuario2 = (_req$user2 = req.user) === null || _req$user2 === void 0 ? void 0 : _req$user2.id_usuario) !== null && _req$user$id_usuario2 !== void 0 ? _req$user$id_usuario2 : null]);
+                  case 9:
+                    return _context15.abrupt("return", archivo);
+                  case 10:
+                  case "end":
+                    return _context15.stop();
+                }
+              }, _callee15);
+            }));
+            return function (_x52) {
+              return _ref17.apply(this, arguments);
+            };
+          }());
+        case 1:
+          buffer = _context16.sent;
+          res.type(MIME_XLSX).send(buffer);
+        case 2:
+        case "end":
+          return _context16.stop();
+      }
+    }, _callee16);
+  }));
+  return function (_x50, _x51) {
+    return _ref16.apply(this, arguments);
   };
 }());

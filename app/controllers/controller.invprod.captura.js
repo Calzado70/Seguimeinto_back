@@ -8,6 +8,7 @@ import {
 } from "../invprod/comun.js";
 import {
   ESTADOS, sumar, restar, normalizarCantidad, normalizarCodigo, tallaValida, MENSAJE_TALLA,
+  SKU_TALLA_LIBRE, TALLA_LIBRE_MIN, TALLA_LIBRE_MAX,
 } from "../invprod/reglas.js";
 import { crearConteo } from "../invprod/excel.js";
 import { NA, infoMateria, guardarProductoManual, lecturasMateria, filasConteoMateria } from "../invprod/materia.js";
@@ -306,10 +307,11 @@ async function guardarLectura(req, calcular, accion, mp = false) {
       `SELECT COALESCE(SUM(cantidad), 0) AS total FROM invprod_lectura
        WHERE id_zona = ? AND conteo = ? AND id_pareja = ? AND codigo = ?${filtro}`, clave);
     // Lo que ya se registró en la zona manda: conserva SKU, referencia y talla.
+    // Primero lo del mismo conteo: con el SKU 444 cada conteo escoge su talla.
     const [[anterior]] = await con.query(
       `SELECT sku, referencia, talla FROM invprod_lectura
-       WHERE id_zona = ? AND codigo = ?${filtro} ORDER BY id LIMIT 1`,
-      [zona.id, codigo, ...(terminada ? [sku] : [])]);
+       WHERE id_zona = ? AND codigo = ?${filtro} ORDER BY conteo = ? DESC, id LIMIT 1`,
+      [zona.id, codigo, ...(terminada ? [sku] : []), conteo]);
 
     let producto;
     if (mp) {
@@ -425,7 +427,8 @@ export const cambiarSku = ruta(async (req, res) => {
     // Si el código ya tiene ese SKU en la zona, se conserva su referencia.
     const [[existente]] = await con.query(
       `SELECT sku, referencia, talla FROM invprod_lectura
-       WHERE id_zona = ? AND codigo = ? AND sku = ? AND sku <> '' ORDER BY id LIMIT 1`, [zona.id, codigo, nuevo]);
+       WHERE id_zona = ? AND codigo = ? AND sku = ? AND sku <> ''
+       ORDER BY conteo = ? DESC, id LIMIT 1`, [zona.id, codigo, nuevo, conteo]);
     let producto;
     if (existente) {
       await referenciasPermitidas(con, codigo, await buscarEnCatalogo(con, nuevo));
@@ -461,6 +464,48 @@ export const cambiarSku = ruta(async (req, res) => {
     return { codigo, ...producto };
   });
   success(req, res, 200, r);
+});
+
+/**
+ * Zona TERMINADA con SKU 444: escoge la talla sin cambiar el código. Vale para
+ * todas las lecturas de ese código en el conteo, también las de otras parejas:
+ * el validador no admite dos tallas para el mismo producto.
+ */
+export const cambiarTalla = ruta(async (req, res) => {
+  const { id_pareja } = req.body;
+  const conteo = conteoValido(req.body.conteo);
+  const codigo = normalizarCodigo(req.body.codigo);
+  const talla = typeof req.body.talla === "number" ? String(req.body.talla) : req.body.talla;
+  if (typeof talla !== "string" || !/^\d{2}$/.test(talla)
+    || Number(talla) < TALLA_LIBRE_MIN || Number(talla) > TALLA_LIBRE_MAX) {
+    throw new ErrorDatos(400, `La talla debe estar entre ${TALLA_LIBRE_MIN} y ${TALLA_LIBRE_MAX}.`);
+  }
+
+  await transaccion(poolBetrost, async (con) => {
+    const zona = await zonaAbierta(con, req.params.id);
+    if (zona.tipo !== "TERMINADA" || String(req.body.sku ?? "").trim() !== SKU_TALLA_LIBRE) {
+      throw new ErrorDatos(409, `La talla solo se puede cambiar en las zonas TERMINADA con el SKU ${SKU_TALLA_LIBRE}.`);
+    }
+    if (zona.estado !== ESTADOS.CONTEOS && zona.estado !== ESTADOS.VALIDACION) {
+      throw new ErrorDatos(409, "La zona ya fue comparada. No admite cambios.");
+    }
+    const [[fila]] = await con.query(
+      `SELECT MAX(talla) AS talla, COALESCE(SUM(cantidad), 0) AS total FROM invprod_lectura
+       WHERE id_zona = ? AND conteo = ? AND id_pareja = ? AND codigo = ? AND sku = ?`,
+      [zona.id, conteo, Number(id_pareja) || 0, codigo, SKU_TALLA_LIBRE]);
+    if (Number(fila.total) <= 0) throw new ErrorDatos(404, "Ese registro ya no está en la tabla. Recarga.");
+    if (fila.talla === talla) return;
+    // `fecha = fecha`: cambiar la talla no cambia cuándo se contó.
+    await con.query(
+      `UPDATE invprod_lectura SET talla = ?, fecha = fecha
+       WHERE id_zona = ? AND conteo = ? AND codigo = ? AND sku = ?`,
+      [talla, zona.id, conteo, codigo, SKU_TALLA_LIBRE]);
+    await registrarAuditoria(con, req, {
+      tabla: "invprod_lectura", accion: "MODIFICAR", id_registro: zona.id,
+      datos_antes: { codigo, sku: SKU_TALLA_LIBRE, conteo, talla: fila.talla }, datos_despues: { talla },
+    });
+  });
+  success(req, res, 200, { codigo, sku: SKU_TALLA_LIBRE, talla });
 });
 
 export const exportarConteo = ruta(async (req, res) => {

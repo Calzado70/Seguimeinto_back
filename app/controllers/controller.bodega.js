@@ -2,6 +2,7 @@
 import poolBetrost from "../config/mysql.db";
 import {success, error} from "../messages/browser";
 import { config } from "dotenv";
+import { texto, enteroPositivo, largo } from "../utils/validar";
 config();
 
 
@@ -45,25 +46,40 @@ const mostrar = async (req, res) => {
     }
 };
 
+/**
+ * Revisa nombre, capacidad y estado. Devuelve { datos } o { mensaje }.
+ * La capacidad es INT en la base: con decimales se redondeaba sin avisar.
+ */
+function datosBodega(body, estadoPorDefecto) {
+    const nombre = texto(body.nombre);
+    const estado = texto(body.estado) || estadoPorDefecto;
+    if (!nombre || body.capacidad === undefined || body.capacidad === null || body.capacidad === "") {
+        return { mensaje: "Nombre y capacidad son obligatorios" };
+    }
+    const errNombre = largo(nombre, "El nombre", 3, 100);
+    if (errNombre) return { mensaje: errNombre };
+    const capacidad = enteroPositivo(body.capacidad);
+    if (!capacidad) return { mensaje: "La capacidad debe ser un número entero mayor a 0" };
+    if (!["ACTIVA", "INACTIVA"].includes(estado)) return { mensaje: "El estado debe ser ACTIVA o INACTIVA" };
+    return { datos: { nombre, capacidad, estado } };
+}
+
+/** true si otra bodega ya usa ese nombre (sin distinguir mayúsculas). */
+async function nombreOcupado(nombre, idPropio = 0) {
+    const [[otra]] = await poolBetrost.query(
+        "SELECT id_bodega FROM bodegas WHERE nombre = ? AND id_bodega <> ? LIMIT 1", [nombre, idPropio]);
+    return Boolean(otra);
+}
+
 const crear = async (req, res) => {
-    const { nombre, capacidad, estado = 'ACTIVA' } = req.body; // Cambiado a 'ACTIVA'
-
-    // Validación mejorada
-    if (!nombre || !capacidad) {
-        return res.status(400).json({
-            success: false,
-            message: "Nombre y capacidad son obligatorios"
-        });
-    }
-
-    if (typeof capacidad !== 'number' || capacidad <= 0) {
-        return res.status(400).json({
-            success: false,
-            message: "Capacidad debe ser un número positivo"
-        });
-    }
+    const revision = datosBodega(req.body, "ACTIVA");
+    if (revision.mensaje) return res.status(400).json({ success: false, message: revision.mensaje });
+    const { nombre, capacidad, estado } = revision.datos;
 
     try {
+        if (await nombreOcupado(nombre)) {
+            return res.status(400).json({ success: false, message: "Ya existe una bodega con ese nombre" });
+        }
         const [respuesta] = await poolBetrost.query(
             `CALL sp_crear_bodegas(?, ?, ?)`, 
             [nombre, capacidad, estado]
@@ -106,29 +122,28 @@ const crear = async (req, res) => {
 };
 
 const modificar = async (req, res) => {
-    const { id_bodega, nombre, capacidad, estado } = req.body;
-
-    if (!id_bodega || !nombre || !capacidad || !estado) {
-        return res.status(400).json({
-            success: false,
-            message: "Todos los campos son obligatorios"
-        });
+    const id_bodega = enteroPositivo(req.body.id_bodega);
+    if (!id_bodega || !texto(req.body.estado)) {
+        return res.status(400).json({ success: false, message: "Todos los campos son obligatorios" });
     }
-
-    if (typeof capacidad !== 'number' || capacidad <= 0) {
-        return res.status(400).json({
-            success: false,
-            message: "Capacidad debe ser un número positivo"
-        });
-    }
+    const revision = datosBodega(req.body);
+    if (revision.mensaje) return res.status(400).json({ success: false, message: revision.mensaje });
+    const { nombre, capacidad, estado } = revision.datos;
 
     try {
+        const [[actual]] = await poolBetrost.query("SELECT nombre FROM bodegas WHERE id_bodega = ?", [id_bodega]);
+        if (!actual) return res.status(404).json({ success: false, message: "La bodega no existe" });
+        // Solo si cambia el nombre: bodegas repetidas de antes se pueden seguir editando.
+        if (nombre.toLowerCase() !== String(actual.nombre).trim().toLowerCase() && await nombreOcupado(nombre, id_bodega)) {
+            return res.status(400).json({ success: false, message: "Ya existe una bodega con ese nombre" });
+        }
         const [respuesta] = await poolBetrost.query(
             `CALL sp_modificar_bodega(?, ?, ?, ?)`, 
             [id_bodega, nombre, capacidad, estado]
         );
 
-        if (respuesta.affectedRows === 1) {
+        // La bodega existe: 0 filas cambiadas solo significa que se guardó igual.
+        if (respuesta.affectedRows <= 1) {
             return res.status(200).json({
                 success: true,
                 message: "Bodega modificada correctamente",

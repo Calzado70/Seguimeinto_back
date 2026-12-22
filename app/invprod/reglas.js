@@ -31,6 +31,11 @@ export const TALLA_MAX = 48;
 export const MENSAJE_TALLA =
   `El código de barras no contiene una talla válida. Solo se permiten tallas entre ${TALLA_MIN} y ${TALLA_MAX}.`;
 
+// Zonas TERMINADA: solo con este SKU se puede escoger la talla, sin cambiar el código.
+export const SKU_TALLA_LIBRE = "444";
+export const TALLA_LIBRE_MIN = 34;
+export const TALLA_LIBRE_MAX = 48;
+
 /** true si el código termina en dos dígitos entre 33 y 48. */
 export function tallaValida(codigo) {
   const talla = String(codigo ?? "").slice(-2);

@@ -3,6 +3,7 @@ import poolBetrost from "../config/mysql.db";
 import { success, error } from "../messages/browser";
 import { recortarFila, registrarAuditoria } from "../utils/auditoria";
 import { config } from "dotenv";
+import { texto, enteroPositivo } from "../utils/validar";
 config();
 
 const listar = async (req, res) => {
@@ -21,14 +22,16 @@ const listar = async (req, res) => {
     }
 };
 
+// La columna valor es VARCHAR(10).
+function errorValor(valor) {
+    if (!valor) return "El valor de la característica es obligatorio";
+    if (valor.length > 10) return "El valor de la característica admite máximo 10 caracteres";
+    return null;
+}
+
 const crear = async (req, res) => {
-    const { valor } = req.body;
-
-    if (!valor || valor.trim() === "") {
-        return error(req, res, 400, "El valor de la característica es obligatorio");
-    }
-
-    const valorNormalizado = valor.trim().toUpperCase();
+    const valorNormalizado = texto(req.body.valor).toUpperCase();
+    if (errorValor(valorNormalizado)) return error(req, res, 400, errorValor(valorNormalizado));
 
     try {
         const [respuesta] = await poolBetrost.query(
@@ -62,13 +65,15 @@ const crear = async (req, res) => {
 };
 
 const modificar = async (req, res) => {
-    const { id, valor, estado } = req.body;
+    const id = enteroPositivo(req.body.id);
+    const estado = texto(req.body.estado);
+    const valorNormalizado = texto(req.body.valor).toUpperCase();
 
-    if (!id || !valor || !estado) {
+    if (!id || !valorNormalizado || !estado) {
         return error(req, res, 400, "Todos los campos son obligatorios");
     }
-
-    const valorNormalizado = valor.trim().toUpperCase();
+    if (errorValor(valorNormalizado)) return error(req, res, 400, errorValor(valorNormalizado));
+    if (!["ACTIVA", "INACTIVA"].includes(estado)) return error(req, res, 400, "El estado debe ser ACTIVA o INACTIVA");
 
     try {
         const [previo] = await poolBetrost.query(

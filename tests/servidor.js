@@ -39,12 +39,13 @@ export async function iniciar() {
   const token = (rol, id) => jwt.sign({ id_usuario: id, nombre: rol, rol }, SECRETO);
   const tokens = { admin: token("ADMINISTRADOR", 1), operario: token("OPERARIO", 5) };
 
-  async function api(metodo, ruta, cuerpo, quien = "admin") {
+  // Ruta completa del backend (/user/..., /bode/...); api() es la de /invprod.
+  async function http(metodo, ruta, cuerpo, quien = "admin") {
     const headers = {};
     if (quien) headers.Authorization = "Bearer " + tokens[quien];
     const archivo = Buffer.isBuffer(cuerpo);
     if (cuerpo !== undefined) headers["Content-Type"] = archivo ? XLSX : "application/json";
-    const r = await fetch(url + "/invprod" + ruta, {
+    const r = await fetch(url + ruta, {
       method: metodo, headers,
       body: cuerpo === undefined ? undefined : archivo ? cuerpo : JSON.stringify(cuerpo),
     });
@@ -53,8 +54,9 @@ export async function iniciar() {
       return { status: r.status, buffer: Buffer.from(await r.arrayBuffer()) };
     }
     const json = await r.json();
-    return { status: r.status, body: json.body, message: json.message };
+    return { status: r.status, body: json.body, message: json.message, json };
   }
+  const api = (metodo, ruta, cuerpo, quien) => http(metodo, "/invprod" + ruta, cuerpo, quien);
   async function cerrar() {
     await pool.end();
     const fin = new Promise((r) => hijo.once("exit", r));
@@ -62,7 +64,7 @@ export async function iniciar() {
     await fin;
     rmSync(dir, { recursive: true, force: true });
   }
-  return { api, pool, cerrar, uuid: randomUUID };
+  return { api, http, pool, cerrar, uuid: randomUUID };
 }
 
 /** Crea inventario y devuelve ids útiles. */
