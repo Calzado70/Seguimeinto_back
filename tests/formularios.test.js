@@ -123,3 +123,66 @@ test("Sesión de escaneo: la cantidad debe ser entera", async () => {
   assert.equal(r.status, 400);
   assert.match(r.message, /entero positivo/);
 });
+
+test("Bodegas: eliminar responde 201 y la quita; repetirlo responde error", async () => {
+  const nombre = `Borrar ${marca}`;
+  assert.equal((await s.http("POST", "/bode/crear", { nombre, capacidad: 5, estado: "ACTIVA" })).status, 201);
+  const [[b]] = await s.pool.query("SELECT id_bodega FROM bodegas WHERE nombre = ?", [nombre]);
+  const r = await s.http("DELETE", "/bode/eliminar", { id_bodega: b.id_bodega });
+  assert.equal(r.status, 201);
+  assert.equal(r.json.error, false);
+  const [quedan] = await s.pool.query("SELECT id_bodega FROM bodegas WHERE id_bodega = ?", [b.id_bodega]);
+  assert.equal(quedan.length, 0);
+  assert.equal((await s.http("DELETE", "/bode/eliminar", { id_bodega: b.id_bodega })).status, 404);
+});
+
+test("Bodegas: no se elimina si tiene inventario, usuarios, movimientos o sesiones", async () => {
+  const [[u]] = await s.pool.query("SELECT id_usuario FROM usuarios ORDER BY id_usuario LIMIT 1");
+  const [[p]] = await s.pool.query("SELECT id_producto FROM productos ORDER BY id_producto LIMIT 1");
+  const casos = [
+    ["usuarios", /1 usuario\b/, "INSERT INTO usuarios (id_bodega, nombre, correo, contrasena, rol) VALUES (?, ?, ?, 'x', 'OPERARIO')",
+      (id) => [id, `uso.${marca}`, `uso${marca}@trost.com`]],
+    // Con cantidad 0 también: la fila de inventario existe.
+    ["inventario", /inventario/, "INSERT INTO inventario (id_bodega, id_producto, cantidad_disponible) VALUES (?, ?, 0)", (id) => [id, p.id_producto]],
+    ["movimientos", /1 movimiento\b/, "INSERT INTO movimientos (id_bodega_origen, id_producto, id_usuario_responsable, tipo_movimiento, cantidad) VALUES (?, ?, ?, 'PROCESO', 1)",
+      (id) => [id, p.id_producto, u.id_usuario]],
+    ["movimientos", /1 movimiento\b/, "INSERT INTO movimientos (id_bodega_destino, id_producto, id_usuario_responsable, tipo_movimiento, cantidad) VALUES (?, ?, ?, 'PROCESO', 1)",
+      (id) => [id, p.id_producto, u.id_usuario]],
+    ["sesiones_escaneo", /1 sesión/, "INSERT INTO sesiones_escaneo (id_bodega, id_usuario) VALUES (?, ?)", (id) => [id, u.id_usuario]],
+  ];
+  for (const [i, [tabla, mensaje, sql, valores]] of casos.entries()) {
+    const nombre = `Con datos ${i} ${marca}`;
+    await s.http("POST", "/bode/crear", { nombre, capacidad: 5, estado: "ACTIVA" });
+    const [[b]] = await s.pool.query("SELECT id_bodega FROM bodegas WHERE nombre = ?", [nombre]);
+    await s.pool.query(sql, valores(b.id_bodega));
+    const r = await s.http("DELETE", "/bode/eliminar", { id_bodega: b.id_bodega });
+    assert.equal(r.status, 409, tabla);
+    assert.match(r.message, mensaje);
+    assert.match(r.message, /INACTIVA/);
+    const [[sigue]] = await s.pool.query("SELECT COUNT(*) AS n FROM bodegas WHERE id_bodega = ?", [b.id_bodega]);
+    assert.equal(sigue.n, 1, tabla);
+  }
+  assert.equal((await s.http("DELETE", "/bode/eliminar", { id_bodega: 99999999 })).status, 404);
+  assert.equal((await s.http("DELETE", "/bode/eliminar", { id_bodega: "abc" })).status, 400);
+});
+
+test("Permisos de bodegas: se consultan, se agregan sin repetir y se quitan por usuario", async () => {
+  const nombre = `permisos.${marca}`;
+  await s.http("POST", "/user/insertarusuario", { id_bodega: bodega.id_bodega, nombre, correo: `pb${marca}@trost.com`,
+    contrasena: "secreta1", rol: "OPERARIO", estado: "ACTIVO" });
+  const [[u]] = await s.pool.query("SELECT id_usuario FROM usuarios WHERE nombre = ?", [nombre]);
+  const [bodegas] = await s.pool.query("SELECT id_bodega FROM bodegas ORDER BY id_bodega LIMIT 3");
+  const [a, b, c] = bodegas.map((x) => x.id_bodega);
+  const ver = async () => (await s.http("GET", `/bode/bodegas-usuario/${u.id_usuario}`)).json.data.map((x) => x.id_bodega).sort((x, y) => x - y);
+  const asignar = (ids, quien) => s.http("POST", "/bode/asignar", { id_usuario: u.id_usuario, bodegas: ids }, quien);
+  const quitar = (id, quien) => s.http("DELETE", "/bode/eliminar-permiso", { id_usuario: u.id_usuario, id_bodega: id }, quien);
+  assert.deepEqual(await ver(), []);
+  assert.equal((await asignar([a, b])).status, 200);
+  assert.equal((await asignar([b, c])).status, 200);
+  assert.deepEqual(await ver(), [a, b, c]);
+  assert.equal((await quitar(b)).status, 200);
+  assert.deepEqual(await ver(), [a, c]);
+  assert.equal((await asignar([b], "operario")).status, 403);
+  assert.equal((await quitar(a, "operario")).status, 403);
+  assert.deepEqual(await ver(), [a, c]);
+});

@@ -12,6 +12,7 @@ var _mysql = _interopRequireDefault(require("../config/mysql.db"));
 var _browser = require("../messages/browser");
 var _dotenv = require("dotenv");
 var _validar = require("../utils/validar");
+var _comun = require("../invprod/comun.js");
 function _createForOfIteratorHelper(r, e) { var t = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (!t) { if (Array.isArray(r) || (t = _unsupportedIterableToArray(r)) || e && r && "number" == typeof r.length) { t && (r = t); var _n = 0, F = function F() {}; return { s: F, n: function n() { return _n >= r.length ? { done: !0 } : { done: !1, value: r[_n++] }; }, e: function e(r) { throw r; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var o, a = !0, u = !1; return { s: function s() { t = t.call(r); }, n: function n() { var r = t.next(); return a = r.done, r; }, e: function e(r) { u = !0, o = r; }, f: function f() { try { a || null == t["return"] || t["return"](); } finally { if (u) throw o; } } }; }
 function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
 function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; } /* Gian ADSO */
@@ -110,30 +111,30 @@ function nombreOcupado(_x3) {
   return _nombreOcupado.apply(this, arguments);
 }
 function _nombreOcupado() {
-  _nombreOcupado = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee8(nombre) {
+  _nombreOcupado = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee9(nombre) {
     var idPropio,
       _yield$poolBetrost$qu10,
       _yield$poolBetrost$qu11,
       _yield$poolBetrost$qu12,
       otra,
-      _args8 = arguments;
-    return _regenerator["default"].wrap(function (_context8) {
-      while (1) switch (_context8.prev = _context8.next) {
+      _args9 = arguments;
+    return _regenerator["default"].wrap(function (_context9) {
+      while (1) switch (_context9.prev = _context9.next) {
         case 0:
-          idPropio = _args8.length > 1 && _args8[1] !== undefined ? _args8[1] : 0;
-          _context8.next = 1;
+          idPropio = _args9.length > 1 && _args9[1] !== undefined ? _args9[1] : 0;
+          _context9.next = 1;
           return _mysql["default"].query("SELECT id_bodega FROM bodegas WHERE nombre = ? AND id_bodega <> ? LIMIT 1", [nombre, idPropio]);
         case 1:
-          _yield$poolBetrost$qu10 = _context8.sent;
+          _yield$poolBetrost$qu10 = _context9.sent;
           _yield$poolBetrost$qu11 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu10, 1);
           _yield$poolBetrost$qu12 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu11[0], 1);
           otra = _yield$poolBetrost$qu12[0];
-          return _context8.abrupt("return", Boolean(otra));
+          return _context9.abrupt("return", Boolean(otra));
         case 2:
         case "end":
-          return _context8.stop();
+          return _context9.stop();
       }
-    }, _callee8);
+    }, _callee9);
   }));
   return _nombreOcupado.apply(this, arguments);
 }
@@ -336,68 +337,164 @@ var modificar = exports.modificar = /*#__PURE__*/function () {
     return _ref3.apply(this, arguments);
   };
 }();
-var eliminar = exports.eliminar = /*#__PURE__*/function () {
-  var _ref4 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee4(req, res) {
-    var id_bodega, respuesta, _t5;
-    return _regenerator["default"].wrap(function (_context4) {
-      while (1) switch (_context4.prev = _context4.next) {
+
+/** Lo que la bodega tiene registrado, en texto ("2 usuarios"). Vacío si no tiene nada. */
+function datosDeBodega(_x8, _x9) {
+  return _datosDeBodega.apply(this, arguments);
+}
+function _datosDeBodega() {
+  _datosDeBodega = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee0(con, id) {
+    var _yield$con$query3, _yield$con$query4, _yield$con$query4$, n, nombres;
+    return _regenerator["default"].wrap(function (_context0) {
+      while (1) switch (_context0.prev = _context0.next) {
         case 0:
-          id_bodega = req.body.id_bodega;
+          _context0.next = 1;
+          return con.query("SELECT (SELECT COUNT(*) FROM inventario WHERE id_bodega = ?) AS inventario,\n                (SELECT COUNT(*) FROM usuarios WHERE id_bodega = ?) AS usuarios,\n                (SELECT COUNT(*) FROM movimientos WHERE id_bodega_origen = ? OR id_bodega_destino = ?) AS movimientos,\n                (SELECT COUNT(*) FROM sesiones_escaneo WHERE id_bodega = ?) AS sesiones,\n                (SELECT COUNT(*) FROM historial WHERE id_bodega = ?) AS historial", [id, id, id, id, id, id]);
+        case 1:
+          _yield$con$query3 = _context0.sent;
+          _yield$con$query4 = (0, _slicedToArray2["default"])(_yield$con$query3, 1);
+          _yield$con$query4$ = (0, _slicedToArray2["default"])(_yield$con$query4[0], 1);
+          n = _yield$con$query4$[0];
+          nombres = {
+            inventario: ["producto en inventario", "productos en inventario"],
+            usuarios: ["usuario", "usuarios"],
+            movimientos: ["movimiento", "movimientos"],
+            sesiones: ["sesión de escaneo", "sesiones de escaneo"],
+            historial: ["registro de historial", "registros de historial"]
+          };
+          return _context0.abrupt("return", Object.entries(nombres).filter(function (_ref9) {
+            var _ref0 = (0, _slicedToArray2["default"])(_ref9, 1),
+              k = _ref0[0];
+            return n[k] > 0;
+          }).map(function (_ref1) {
+            var _ref10 = (0, _slicedToArray2["default"])(_ref1, 2),
+              k = _ref10[0],
+              _ref10$ = (0, _slicedToArray2["default"])(_ref10[1], 2),
+              uno = _ref10$[0],
+              varios = _ref10$[1];
+            return "".concat(n[k], " ").concat(n[k] === 1 ? uno : varios);
+          }));
+        case 2:
+        case "end":
+          return _context0.stop();
+      }
+    }, _callee0);
+  }));
+  return _datosDeBodega.apply(this, arguments);
+}
+var eliminar = exports.eliminar = /*#__PURE__*/function () {
+  var _ref4 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee5(req, res) {
+    var id_bodega, falla, _t5;
+    return _regenerator["default"].wrap(function (_context5) {
+      while (1) switch (_context5.prev = _context5.next) {
+        case 0:
+          id_bodega = (0, _validar.enteroPositivo)(req.body.id_bodega);
           if (id_bodega) {
-            _context4.next = 1;
+            _context5.next = 1;
             break;
           }
-          return _context4.abrupt("return", (0, _browser.error)(req, res, 400, "Todos los campos son obligatorios"));
+          return _context5.abrupt("return", (0, _browser.error)(req, res, 400, "La bodega no es válida"));
         case 1:
-          _context4.prev = 1;
-          _context4.next = 2;
-          return _mysql["default"].query("CALL sp_eliminar_bodega(?);", [id_bodega]);
+          _context5.prev = 1;
+          _context5.next = 2;
+          return (0, _comun.transaccion)(_mysql["default"], /*#__PURE__*/function () {
+            var _ref5 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee4(con) {
+              var _yield$con$query, _yield$con$query2, _yield$con$query2$, bodega, datos;
+              return _regenerator["default"].wrap(function (_context4) {
+                while (1) switch (_context4.prev = _context4.next) {
+                  case 0:
+                    _context4.next = 1;
+                    return con.query("SELECT nombre FROM bodegas WHERE id_bodega = ? FOR UPDATE", [id_bodega]);
+                  case 1:
+                    _yield$con$query = _context4.sent;
+                    _yield$con$query2 = (0, _slicedToArray2["default"])(_yield$con$query, 1);
+                    _yield$con$query2$ = (0, _slicedToArray2["default"])(_yield$con$query2[0], 1);
+                    bodega = _yield$con$query2$[0];
+                    if (bodega) {
+                      _context4.next = 2;
+                      break;
+                    }
+                    return _context4.abrupt("return", {
+                      estado: 404,
+                      mensaje: "La bodega ya no existe. Recarga la página."
+                    });
+                  case 2:
+                    _context4.next = 3;
+                    return datosDeBodega(con, id_bodega);
+                  case 3:
+                    datos = _context4.sent;
+                    if (!datos.length) {
+                      _context4.next = 4;
+                      break;
+                    }
+                    return _context4.abrupt("return", {
+                      estado: 409,
+                      mensaje: "No se puede eliminar ".concat(bodega.nombre, ": tiene ").concat(datos.join(", "), ". ") + "Si ya no se usa, edítala y ponla INACTIVA."
+                    });
+                  case 4:
+                    _context4.next = 5;
+                    return con.query("CALL sp_eliminar_bodega(?)", [id_bodega]);
+                  case 5:
+                    return _context4.abrupt("return", null);
+                  case 6:
+                  case "end":
+                    return _context4.stop();
+                }
+              }, _callee4);
+            }));
+            return function (_x10) {
+              return _ref5.apply(this, arguments);
+            };
+          }());
         case 2:
-          respuesta = _context4.sent;
-          if (respuesta[0].affectedRows === 1) {
-            (0, _browser.success)(req, res, 201, "Bodega eliminada correctamente");
-          } else {
-            (0, _browser.error)(req, res, 400, "No se pudo eliminar la bodega");
+          falla = _context5.sent;
+          if (!falla) {
+            _context5.next = 3;
+            break;
           }
-          _context4.next = 4;
-          break;
+          return _context5.abrupt("return", (0, _browser.error)(req, res, falla.estado, falla.mensaje));
         case 3:
-          _context4.prev = 3;
-          _t5 = _context4["catch"](1);
-          (0, _browser.error)(req, res, 500, _t5.message);
+          (0, _browser.success)(req, res, 201, "Bodega eliminada correctamente");
+          _context5.next = 5;
+          break;
         case 4:
+          _context5.prev = 4;
+          _t5 = _context5["catch"](1);
+          console.error("Error al eliminar bodega:", _t5);
+          (0, _browser.error)(req, res, 500, "Error en el servidor");
+        case 5:
         case "end":
-          return _context4.stop();
+          return _context5.stop();
       }
-    }, _callee4, null, [[1, 3]]);
+    }, _callee5, null, [[1, 4]]);
   }));
-  return function eliminar(_x8, _x9) {
+  return function eliminar(_x0, _x1) {
     return _ref4.apply(this, arguments);
   };
 }();
 var bodegasPorUsuario = exports.bodegasPorUsuario = /*#__PURE__*/function () {
-  var _ref5 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee5(req, res) {
+  var _ref6 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee6(req, res) {
     var id_usuario, _yield$poolBetrost$qu0, _yield$poolBetrost$qu1, rows, _t6;
-    return _regenerator["default"].wrap(function (_context5) {
-      while (1) switch (_context5.prev = _context5.next) {
+    return _regenerator["default"].wrap(function (_context6) {
+      while (1) switch (_context6.prev = _context6.next) {
         case 0:
           id_usuario = req.params.id_usuario;
-          _context5.prev = 1;
-          _context5.next = 2;
+          _context6.prev = 1;
+          _context6.next = 2;
           return _mysql["default"].query("\n      SELECT b.id_bodega, b.nombre\n      FROM bodegas b\n      INNER JOIN permisos_bodegas bu \n        ON bu.id_bodega = b.id_bodega\n      WHERE bu.id_usuario = ?\n      ", [id_usuario]);
         case 2:
-          _yield$poolBetrost$qu0 = _context5.sent;
+          _yield$poolBetrost$qu0 = _context6.sent;
           _yield$poolBetrost$qu1 = (0, _slicedToArray2["default"])(_yield$poolBetrost$qu0, 1);
           rows = _yield$poolBetrost$qu1[0];
           res.json({
             success: true,
             data: rows
           });
-          _context5.next = 4;
+          _context6.next = 4;
           break;
         case 3:
-          _context5.prev = 3;
-          _t6 = _context5["catch"](1);
+          _context6.prev = 3;
+          _t6 = _context6["catch"](1);
           console.error("Error obteniendo bodegas del usuario:", _t6);
           res.status(500).json({
             success: false,
@@ -405,57 +502,57 @@ var bodegasPorUsuario = exports.bodegasPorUsuario = /*#__PURE__*/function () {
           });
         case 4:
         case "end":
-          return _context5.stop();
+          return _context6.stop();
       }
-    }, _callee5, null, [[1, 3]]);
+    }, _callee6, null, [[1, 3]]);
   }));
-  return function bodegasPorUsuario(_x0, _x1) {
-    return _ref5.apply(this, arguments);
+  return function bodegasPorUsuario(_x11, _x12) {
+    return _ref6.apply(this, arguments);
   };
 }();
 var asignarBodegaUsuario = exports.asignarBodegaUsuario = /*#__PURE__*/function () {
-  var _ref6 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee6(req, res) {
+  var _ref7 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee7(req, res) {
     var _req$body, id_usuario, bodegas, _iterator, _step, id_bodega, _t7, _t8;
-    return _regenerator["default"].wrap(function (_context6) {
-      while (1) switch (_context6.prev = _context6.next) {
+    return _regenerator["default"].wrap(function (_context7) {
+      while (1) switch (_context7.prev = _context7.next) {
         case 0:
           _req$body = req.body, id_usuario = _req$body.id_usuario, bodegas = _req$body.bodegas;
-          _context6.prev = 1;
+          _context7.prev = 1;
           _iterator = _createForOfIteratorHelper(bodegas);
-          _context6.prev = 2;
+          _context7.prev = 2;
           _iterator.s();
         case 3:
           if ((_step = _iterator.n()).done) {
-            _context6.next = 5;
+            _context7.next = 5;
             break;
           }
           id_bodega = _step.value;
-          _context6.next = 4;
+          _context7.next = 4;
           return _mysql["default"].query("CALL sp_asignar_bodega_usuario(?,?)", [id_usuario, id_bodega]);
         case 4:
-          _context6.next = 3;
+          _context7.next = 3;
           break;
         case 5:
-          _context6.next = 7;
+          _context7.next = 7;
           break;
         case 6:
-          _context6.prev = 6;
-          _t7 = _context6["catch"](2);
+          _context7.prev = 6;
+          _t7 = _context7["catch"](2);
           _iterator.e(_t7);
         case 7:
-          _context6.prev = 7;
+          _context7.prev = 7;
           _iterator.f();
-          return _context6.finish(7);
+          return _context7.finish(7);
         case 8:
           res.json({
             success: true,
             message: "Bodegas asignadas correctamente"
           });
-          _context6.next = 10;
+          _context7.next = 10;
           break;
         case 9:
-          _context6.prev = 9;
-          _t8 = _context6["catch"](1);
+          _context7.prev = 9;
+          _t8 = _context7["catch"](1);
           console.error("Error asignando bodega:", _t8);
           res.status(500).json({
             success: false,
@@ -463,34 +560,34 @@ var asignarBodegaUsuario = exports.asignarBodegaUsuario = /*#__PURE__*/function 
           });
         case 10:
         case "end":
-          return _context6.stop();
+          return _context7.stop();
       }
-    }, _callee6, null, [[1, 9], [2, 6, 7, 8]]);
+    }, _callee7, null, [[1, 9], [2, 6, 7, 8]]);
   }));
-  return function asignarBodegaUsuario(_x10, _x11) {
-    return _ref6.apply(this, arguments);
+  return function asignarBodegaUsuario(_x13, _x14) {
+    return _ref7.apply(this, arguments);
   };
 }();
 var eliminarPermisoBodega = exports.eliminarPermisoBodega = /*#__PURE__*/function () {
-  var _ref7 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee7(req, res) {
+  var _ref8 = (0, _asyncToGenerator2["default"])(/*#__PURE__*/_regenerator["default"].mark(function _callee8(req, res) {
     var _req$body2, id_usuario, id_bodega, _t9;
-    return _regenerator["default"].wrap(function (_context7) {
-      while (1) switch (_context7.prev = _context7.next) {
+    return _regenerator["default"].wrap(function (_context8) {
+      while (1) switch (_context8.prev = _context8.next) {
         case 0:
           _req$body2 = req.body, id_usuario = _req$body2.id_usuario, id_bodega = _req$body2.id_bodega;
-          _context7.prev = 1;
-          _context7.next = 2;
+          _context8.prev = 1;
+          _context8.next = 2;
           return _mysql["default"].query("CALL sp_eliminar_permiso_bodega(?,?)", [id_usuario, id_bodega]);
         case 2:
           res.json({
             success: true,
             message: "Permiso eliminado"
           });
-          _context7.next = 4;
+          _context8.next = 4;
           break;
         case 3:
-          _context7.prev = 3;
-          _t9 = _context7["catch"](1);
+          _context8.prev = 3;
+          _t9 = _context8["catch"](1);
           console.error("Error eliminando permiso:", _t9);
           res.status(500).json({
             success: false,
@@ -498,11 +595,11 @@ var eliminarPermisoBodega = exports.eliminarPermisoBodega = /*#__PURE__*/functio
           });
         case 4:
         case "end":
-          return _context7.stop();
+          return _context8.stop();
       }
-    }, _callee7, null, [[1, 3]]);
+    }, _callee8, null, [[1, 3]]);
   }));
-  return function eliminarPermisoBodega(_x12, _x13) {
-    return _ref7.apply(this, arguments);
+  return function eliminarPermisoBodega(_x15, _x16) {
+    return _ref8.apply(this, arguments);
   };
 }();

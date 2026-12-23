@@ -29,8 +29,8 @@ const obtenerUsuarioPorId = async (req, res) => {
       [id_usuario]
     );
     success(req, res, 200, rows[0][0]);
-  } catch (error) {
-    console.error("Error al buscar usuario:", error);
+  } catch (err) {
+    console.error("Error al buscar usuario:", err);
     error(req, res, 500, "Error al buscar usuario");
     }
 };

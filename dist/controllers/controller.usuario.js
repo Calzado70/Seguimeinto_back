@@ -72,7 +72,7 @@ var obtenerUsuarioPorId = exports.obtenerUsuarioPorId = /*#__PURE__*/function ()
           _context2.prev = 3;
           _t2 = _context2["catch"](1);
           console.error("Error al buscar usuario:", _t2);
-          _t2(req, res, 500, "Error al buscar usuario");
+          (0, _browser.error)(req, res, 500, "Error al buscar usuario");
         case 4:
         case "end":
           return _context2.stop();

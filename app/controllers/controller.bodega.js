@@ -3,6 +3,7 @@ import poolBetrost from "../config/mysql.db";
 import {success, error} from "../messages/browser";
 import { config } from "dotenv";
 import { texto, enteroPositivo, largo } from "../utils/validar";
+import { transaccion } from "../invprod/comun.js";
 config();
 
 
@@ -178,23 +179,47 @@ const modificar = async (req, res) => {
     }
 }
 
-const eliminar = async (req, res) => {
-    const {id_bodega} = req.body;
+/** Lo que la bodega tiene registrado, en texto ("2 usuarios"). Vacío si no tiene nada. */
+async function datosDeBodega(con, id) {
+    const [[n]] = await con.query(
+        `SELECT (SELECT COUNT(*) FROM inventario WHERE id_bodega = ?) AS inventario,
+                (SELECT COUNT(*) FROM usuarios WHERE id_bodega = ?) AS usuarios,
+                (SELECT COUNT(*) FROM movimientos WHERE id_bodega_origen = ? OR id_bodega_destino = ?) AS movimientos,
+                (SELECT COUNT(*) FROM sesiones_escaneo WHERE id_bodega = ?) AS sesiones,
+                (SELECT COUNT(*) FROM historial WHERE id_bodega = ?) AS historial`,
+        [id, id, id, id, id, id]);
+    const nombres = {
+        inventario: ["producto en inventario", "productos en inventario"],
+        usuarios: ["usuario", "usuarios"],
+        movimientos: ["movimiento", "movimientos"],
+        sesiones: ["sesión de escaneo", "sesiones de escaneo"],
+        historial: ["registro de historial", "registros de historial"],
+    };
+    return Object.entries(nombres).filter(([k]) => n[k] > 0).map(([k, [uno, varios]]) => `${n[k]} ${n[k] === 1 ? uno : varios}`);
+}
 
-    if (!id_bodega) {
-        return error(req, res, 400, "Todos los campos son obligatorios");
-    }
+const eliminar = async (req, res) => {
+    const id_bodega = enteroPositivo(req.body.id_bodega);
+    if (!id_bodega) return error(req, res, 400, "La bodega no es válida");
 
     try {
-        const respuesta = await poolBetrost.query(`CALL sp_eliminar_bodega(?);`, [id_bodega]);
-
-        if (respuesta[0].affectedRows === 1) {
-            success(req, res, 201, "Bodega eliminada correctamente");
-        } else {
-            error(req, res, 400, "No se pudo eliminar la bodega");
-        }
+        // Eliminar borra la fila: con datos asociados quedarían sin bodega.
+        const falla = await transaccion(poolBetrost, async (con) => {
+            const [[bodega]] = await con.query("SELECT nombre FROM bodegas WHERE id_bodega = ? FOR UPDATE", [id_bodega]);
+            if (!bodega) return { estado: 404, mensaje: "La bodega ya no existe. Recarga la página." };
+            const datos = await datosDeBodega(con, id_bodega);
+            if (datos.length) {
+                return { estado: 409, mensaje: `No se puede eliminar ${bodega.nombre}: tiene ${datos.join(", ")}. ` +
+                    "Si ya no se usa, edítala y ponla INACTIVA." };
+            }
+            await con.query("CALL sp_eliminar_bodega(?)", [id_bodega]);
+            return null;
+        });
+        if (falla) return error(req, res, falla.estado, falla.mensaje);
+        success(req, res, 201, "Bodega eliminada correctamente");
     } catch (err) {
-        error(req, res, 500, err.message);
+        console.error("Error al eliminar bodega:", err);
+        error(req, res, 500, "Error en el servidor");
     }
 }
 
