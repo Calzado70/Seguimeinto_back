@@ -28,19 +28,26 @@ export const UNIDADES = ["C24", "CM", "CM3", "DCM", "GALON", "GRS", "GURE", "KG"
 // Los dos últimos dígitos del código de barras son la talla.
 export const TALLA_MIN = 33;
 export const TALLA_MAX = 48;
-export const MENSAJE_TALLA =
-  `El código de barras no contiene una talla válida. Solo se permiten tallas entre ${TALLA_MIN} y ${TALLA_MAX}.`;
+// En la zona Terceros también hay tallas de niño: desde la 6 (termina en 06).
+export const TALLA_MIN_TERCEROS = 6;
+
+/** Talla mínima de la zona. Se reconoce por el nombre: "Terceros", "TERCEROS 2"… */
+export const tallaMinima = (zona) =>
+  (zona?.tipo !== "TERMINADA" && /\bterceros?\b/i.test(zona?.nombre || "") ? TALLA_MIN_TERCEROS : TALLA_MIN);
+
+export const mensajeTalla = (minima = TALLA_MIN) =>
+  `El código de barras no contiene una talla válida. Solo se permiten tallas entre ${minima} y ${TALLA_MAX}.`;
 
 // Zonas TERMINADA: solo con este SKU se puede escoger la talla, sin cambiar el código.
 export const SKU_TALLA_LIBRE = "444";
 export const TALLA_LIBRE_MIN = 34;
 export const TALLA_LIBRE_MAX = 48;
 
-/** true si el código termina en dos dígitos entre 33 y 48. */
-export function tallaValida(codigo) {
+/** true si el código termina en dos dígitos entre la mínima (33) y 48. */
+export function tallaValida(codigo, minima = TALLA_MIN) {
   const talla = String(codigo ?? "").slice(-2);
   return String(codigo ?? "").length > 2 && /^\d{2}$/.test(talla)
-    && Number(talla) >= TALLA_MIN && Number(talla) <= TALLA_MAX;
+    && Number(talla) >= minima && Number(talla) <= TALLA_MAX;
 }
 
 /**

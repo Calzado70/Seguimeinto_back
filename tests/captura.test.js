@@ -94,6 +94,23 @@ test("talla: solo códigos que terminan en 33 a 48", async () => {
   assert.equal(n, 0);
 });
 
+test("talla en la zona Terceros: de la 6 a la 48", async () => {
+  for (const nombre of ["Terceros", "TERCEROS 2"]) {
+    const z = (await s.api("POST", `/inventarios/${b.inv}/zonas`, { nombre })).body.id;
+    for (const codigo of ["CI072001006", "CI072001012", "CI072001032", "CI072001048"]) {
+      const r = await b.leer(z, 1, codigo, 1);
+      assert.equal(r.status, 200, r.message);
+      assert.equal(r.body.talla, codigo.slice(-2));
+    }
+    for (const codigo of ["CI072001005", "CI072001000", "CI072001049", "ZZ00AB"]) {
+      const r = await b.leer(z, 1, codigo, 1);
+      assert.equal(r.status, 400, codigo);
+      assert.match(r.message, /tallas entre 6 y 48/);
+    }
+  }
+  assert.equal((await b.leer(b.terminadas[0].id, 1, "CI072001012", 1)).status, 400);
+});
+
 test("zona y pareja con lecturas no se borran", async () => {
   assert.equal((await s.api("DELETE", `/inventarios/${b.inv}/zonas/${b.zonas[2].id}`)).status, 409);
   assert.equal((await s.api("DELETE", `/inventarios/${b.inv}/parejas/${b.parejas[0].id}`)).status, 409);

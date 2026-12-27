@@ -7,7 +7,7 @@ import {
   ErrorDatos, ruta, transaccion, zonaBloqueada, zonaAbierta, filasConteo, esMateriaPrima,
 } from "../invprod/comun.js";
 import {
-  ESTADOS, sumar, restar, normalizarCantidad, normalizarCodigo, tallaValida, MENSAJE_TALLA,
+  ESTADOS, sumar, restar, normalizarCantidad, normalizarCodigo, tallaValida, tallaMinima, mensajeTalla,
   SKU_TALLA_LIBRE, TALLA_LIBRE_MIN, TALLA_LIBRE_MAX,
 } from "../invprod/reglas.js";
 import { crearConteo } from "../invprod/excel.js";
@@ -281,12 +281,13 @@ async function guardarLectura(req, calcular, accion, mp = false) {
   const codigo = normalizarCodigo(req.body.codigo);
   if (!UUID.test(uuid || "")) throw new ErrorDatos(400, "Falta el identificador de la lectura.");
   if (codigo.length < 3 || codigo.length > 50) throw new ErrorDatos(400, "El código no es válido.");
-  // Solo al registrar: editar o borrar un registro que ya existe sigue permitido.
-  if (!mp && !accion && !tallaValida(codigo)) throw new ErrorDatos(400, MENSAJE_TALLA);
 
   return transaccion(poolBetrost, async (con) => {
     const zona = await zonaAbierta(con, req.params.id);
     const terminada = zona.tipo === "TERMINADA";
+    // Solo al registrar: editar o borrar un registro que ya existe sigue permitido.
+    const minima = tallaMinima(zona);
+    if (!mp && !accion && !tallaValida(codigo, minima)) throw new ErrorDatos(400, mensajeTalla(minima));
     // Un reenvío por mala red no suma dos veces.
     const [[previa]] = await con.query("SELECT sku, referencia, talla FROM invprod_lectura WHERE uuid = ?", [uuid]);
     if (previa) return { codigo, advertencias: [], ...previa };

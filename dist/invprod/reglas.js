@@ -4,15 +4,15 @@ var _interopRequireDefault = require("@babel/runtime/helpers/interopRequireDefau
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.UNIDADES = exports.TALLA_MIN = exports.TALLA_MAX = exports.TALLA_LIBRE_MIN = exports.TALLA_LIBRE_MAX = exports.SKU_TALLA_LIBRE = exports.MENSAJE_TALLA = exports.ESTADOS = void 0;
+exports.UNIDADES = exports.TALLA_MIN_TERCEROS = exports.TALLA_MIN = exports.TALLA_MAX = exports.TALLA_LIBRE_MIN = exports.TALLA_LIBRE_MAX = exports.SKU_TALLA_LIBRE = exports.ESTADOS = void 0;
 exports.agrupar = agrupar;
 exports.clave = void 0;
 exports.comparar = comparar;
-exports.milesimas = void 0;
+exports.milesimas = exports.mensajeTalla = void 0;
 exports.normalizarCantidad = normalizarCantidad;
 exports.normalizarCodigo = normalizarCodigo;
 exports.resolver = resolver;
-exports.sumar = exports.restar = void 0;
+exports.tallaMinima = exports.sumar = exports.restar = void 0;
 exports.tallaValida = tallaValida;
 var _defineProperty2 = _interopRequireDefault(require("@babel/runtime/helpers/defineProperty"));
 var _toConsumableArray2 = _interopRequireDefault(require("@babel/runtime/helpers/toConsumableArray"));
@@ -55,17 +55,28 @@ var UNIDADES = exports.UNIDADES = ["C24", "CM", "CM3", "DCM", "GALON", "GRS", "G
 // Los dos últimos dígitos del código de barras son la talla.
 var TALLA_MIN = exports.TALLA_MIN = 33;
 var TALLA_MAX = exports.TALLA_MAX = 48;
-var MENSAJE_TALLA = exports.MENSAJE_TALLA = "El c\xF3digo de barras no contiene una talla v\xE1lida. Solo se permiten tallas entre ".concat(TALLA_MIN, " y ").concat(TALLA_MAX, ".");
+// En la zona Terceros también hay tallas de niño: desde la 6 (termina en 06).
+var TALLA_MIN_TERCEROS = exports.TALLA_MIN_TERCEROS = 6;
+
+/** Talla mínima de la zona. Se reconoce por el nombre: "Terceros", "TERCEROS 2"… */
+var tallaMinima = exports.tallaMinima = function tallaMinima(zona) {
+  return (zona === null || zona === void 0 ? void 0 : zona.tipo) !== "TERMINADA" && /\bterceros?\b/i.test((zona === null || zona === void 0 ? void 0 : zona.nombre) || "") ? TALLA_MIN_TERCEROS : TALLA_MIN;
+};
+var mensajeTalla = exports.mensajeTalla = function mensajeTalla() {
+  var minima = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : TALLA_MIN;
+  return "El c\xF3digo de barras no contiene una talla v\xE1lida. Solo se permiten tallas entre ".concat(minima, " y ").concat(TALLA_MAX, ".");
+};
 
 // Zonas TERMINADA: solo con este SKU se puede escoger la talla, sin cambiar el código.
 var SKU_TALLA_LIBRE = exports.SKU_TALLA_LIBRE = "444";
 var TALLA_LIBRE_MIN = exports.TALLA_LIBRE_MIN = 34;
 var TALLA_LIBRE_MAX = exports.TALLA_LIBRE_MAX = 48;
 
-/** true si el código termina en dos dígitos entre 33 y 48. */
+/** true si el código termina en dos dígitos entre la mínima (33) y 48. */
 function tallaValida(codigo) {
+  var minima = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : TALLA_MIN;
   var talla = String(codigo !== null && codigo !== void 0 ? codigo : "").slice(-2);
-  return String(codigo !== null && codigo !== void 0 ? codigo : "").length > 2 && /^\d{2}$/.test(talla) && Number(talla) >= TALLA_MIN && Number(talla) <= TALLA_MAX;
+  return String(codigo !== null && codigo !== void 0 ? codigo : "").length > 2 && /^\d{2}$/.test(talla) && Number(talla) >= minima && Number(talla) <= TALLA_MAX;
 }
 
 /**

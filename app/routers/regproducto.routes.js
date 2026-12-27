@@ -11,16 +11,17 @@ import { actualizarCaracteristica,
     consultarCodigo, 
     consultarSku,
     consultarConsumoLogistica,
-    consultarConsumoTerminadaProceso,
     crear_producto, 
     ejecutarConsumoLogistica,
-    ejecutarConsumoTerminadaProceso,
-    finalizarProductoTerminada, 
     finalizarSesionEscaneo, 
     iniciar_sesion_escaneo, 
     listar_productos,
-    obtener_detalle_sesion, 
-    transferirProducto } from "../controllers/controller.producto";
+    obtener_detalle_sesion } from "../controllers/controller.producto";
+import { consultarConsumoTerminadaProceso,
+    consultarFlujo,
+    ejecutarConsumoTerminadaProceso,
+    finalizarProductoTerminada,
+    transferirProducto } from "../controllers/controller.transferencias";
 import { verifyToken, verifyAdministrador } from "../middleware/oauth";
 
 
@@ -30,6 +31,8 @@ const rutaProducto = Router();
 // METODO GET -- CONSULTAS
 rutaProducto.get("/listar", verifyToken, listar_productos);
 rutaProducto.get("/inventario", verifyToken, consultar_inventario);
+// Qué puede mover el usuario desde su bodega (bodegas/reglas.js).
+rutaProducto.get("/flujo", verifyToken, consultarFlujo);
 rutaProducto.get("/stock", verifyToken, consultar_stock);
 rutaProducto.get("/movi", verifyToken, consultar_movimientos);
 rutaProducto.get("/detalle", verifyToken, obtener_detalle_sesion);

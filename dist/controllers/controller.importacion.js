@@ -13,6 +13,7 @@ var _mysql = _interopRequireDefault(require("../config/mysql.db"));
 var _browser = require("../messages/browser");
 var _identidad = require("../utils/identidad");
 var _auditoria = require("../utils/auditoria");
+var _reglas = require("../bodegas/reglas");
 var _dotenv = require("dotenv");
 function _createForOfIteratorHelper(r, e) { var t = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (!t) { if (Array.isArray(r) || (t = _unsupportedIterableToArray(r)) || e && r && "number" == typeof r.length) { t && (r = t); var _n = 0, F = function F() {}; return { s: F, n: function n() { return _n >= r.length ? { done: !0 } : { done: !1, value: r[_n++] }; }, e: function e(r) { throw r; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var o, a = !0, u = !1; return { s: function s() { t = t.call(r); }, n: function n() { var r = t.next(); return a = r.done, r; }, e: function e(r) { u = !0, o = r; }, f: function f() { try { a || null == t["return"] || t["return"](); } finally { if (u) throw o; } } }; }
 function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
@@ -167,11 +168,11 @@ var DEFINICIONES = {
     }, {
       nombre: "tipo_movimiento",
       requerida: true,
-      ayuda: "ENTRADA, PROCESO o COMPLETO."
+      ayuda: "PROCESO o COMPLETO según las bodegas; ENTRADA solo para devolver."
     }, {
       nombre: "observaciones",
       requerida: false,
-      ayuda: "Observaciones (opcional)."
+      ayuda: "Opcional. En una devolución: el defecto encontrado."
     }]
   },
   consumos: {
@@ -491,6 +492,19 @@ function validarTransferencias(filas, ctx) {
     var tipoMovimiento = normClave(row.tipo_movimiento);
     if (!TIPOS_TRANSFERENCIA.includes(tipoMovimiento)) {
       errorFila(errores, fila, "tipo_movimiento", "invalido", "Tipo de movimiento inv\xE1lido. Use: ".concat(TIPOS_TRANSFERENCIA.join(", "), "."));
+    }
+
+    // Misma tabla de movimientos que la pantalla de Transferencias.
+    if (origen.bodega && destino.bodega && origen.bodega.id_bodega !== destino.bodega.id_bodega) {
+      var permitido = (0, _reglas.movimientoFisico)(origen.bodega.id_bodega, destino.bodega.id_bodega);
+      if (!permitido) {
+        errorFila(errores, fila, "bodega_destino", "no_permitido", "No est\xE1 permitido mover producto de \"".concat(origen.bodega.nombre, "\" a \"").concat(destino.bodega.nombre, "\"."));
+      } else if (TIPOS_TRANSFERENCIA.includes(tipoMovimiento) && tipoMovimiento !== permitido.tipo) {
+        errorFila(errores, fila, "tipo_movimiento", "no_corresponde", "Entre esas bodegas el tipo de movimiento es ".concat(permitido.tipo, "."));
+      } else if (permitido.devolucion) {
+        var mal = (0, _reglas.errorMotivo)(normTexto(row.observaciones));
+        if (mal) errorFila(errores, fila, "observaciones", "motivo", mal);
+      }
     }
     if (cod.producto && origen.bodega && destino.bodega && !Number.isNaN(cantidad) && cantidad > 0) {
       var disponible = leerStock(stockSim, cod.producto.id_producto, origen.bodega.id_bodega);

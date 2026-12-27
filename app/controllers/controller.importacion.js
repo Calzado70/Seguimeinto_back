@@ -23,6 +23,7 @@ import poolBetrost from "../config/mysql.db";
 import { success, error } from "../messages/browser";
 import { conIdentidad } from "../utils/identidad";
 import { registrarAuditoria } from "../utils/auditoria";
+import { errorMotivo, movimientoFisico } from "../bodegas/reglas";
 import { config } from "dotenv";
 config();
 
@@ -124,8 +125,8 @@ const DEFINICIONES = {
       { nombre: "bodega_origen", requerida: true, ayuda: "Bodega de salida (nombre o ID)." },
       { nombre: "bodega_destino", requerida: true, ayuda: "Bodega de entrada (nombre o ID)." },
       { nombre: "cantidad", requerida: true, ayuda: "Cantidad a mover (entero > 0)." },
-      { nombre: "tipo_movimiento", requerida: true, ayuda: "ENTRADA, PROCESO o COMPLETO." },
-      { nombre: "observaciones", requerida: false, ayuda: "Observaciones (opcional)." },
+      { nombre: "tipo_movimiento", requerida: true, ayuda: "PROCESO o COMPLETO según las bodegas; ENTRADA solo para devolver." },
+      { nombre: "observaciones", requerida: false, ayuda: "Opcional. En una devolución: el defecto encontrado." },
     ],
   },
   consumos: {
@@ -393,6 +394,21 @@ function validarTransferencias(filas, ctx) {
     if (!TIPOS_TRANSFERENCIA.includes(tipoMovimiento)) {
       errorFila(errores, fila, "tipo_movimiento", "invalido",
         `Tipo de movimiento inválido. Use: ${TIPOS_TRANSFERENCIA.join(", ")}.`);
+    }
+
+    // Misma tabla de movimientos que la pantalla de Transferencias.
+    if (origen.bodega && destino.bodega && origen.bodega.id_bodega !== destino.bodega.id_bodega) {
+      const permitido = movimientoFisico(origen.bodega.id_bodega, destino.bodega.id_bodega);
+      if (!permitido) {
+        errorFila(errores, fila, "bodega_destino", "no_permitido",
+          `No está permitido mover producto de "${origen.bodega.nombre}" a "${destino.bodega.nombre}".`);
+      } else if (TIPOS_TRANSFERENCIA.includes(tipoMovimiento) && tipoMovimiento !== permitido.tipo) {
+        errorFila(errores, fila, "tipo_movimiento", "no_corresponde",
+          `Entre esas bodegas el tipo de movimiento es ${permitido.tipo}.`);
+      } else if (permitido.devolucion) {
+        const mal = errorMotivo(normTexto(row.observaciones));
+        if (mal) errorFila(errores, fila, "observaciones", "motivo", mal);
+      }
     }
 
     if (cod.producto && origen.bodega && destino.bodega && !Number.isNaN(cantidad) && cantidad > 0) {
