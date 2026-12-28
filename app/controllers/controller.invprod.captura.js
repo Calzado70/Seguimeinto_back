@@ -11,6 +11,9 @@ import {
   SKU_TALLA_LIBRE, TALLA_LIBRE_MIN, TALLA_LIBRE_MAX,
 } from "../invprod/reglas.js";
 import { crearConteo } from "../invprod/excel.js";
+import {
+  lecturasPendientes, buscarPendiente, yaAsignada, cantidadPendiente, asignarSku,
+} from "../invprod/pendientes.js";
 import { NA, infoMateria, guardarProductoManual, lecturasMateria, filasConteoMateria } from "../invprod/materia.js";
 
 // Zonas fijas: no se renombran ni se borran. Se reconocen por la columna
@@ -139,12 +142,24 @@ export const listarLecturas = ruta(async (req, res) => {
     return success(req, res, 200,
       await lecturasMateria(poolBetrost, zona, conteo, Number(req.query.id_pareja) || 0));
   }
-  const [filas] = await poolBetrost.query(
-    `SELECT codigo, sku, MAX(referencia) AS referencia, MAX(talla) AS talla,
-            SUM(cantidad) AS cantidad, MAX(fecha) AS fecha
-     FROM invprod_lectura WHERE id_zona = ? AND conteo = ? AND id_pareja = ?
-     GROUP BY codigo, sku HAVING SUM(cantidad) > 0 ORDER BY MAX(id) DESC`,
-    [req.params.id, conteo, Number(req.query.id_pareja) || 0]);
+  const pareja = Number(req.query.id_pareja) || 0;
+  const [[zona]] = await poolBetrost.query("SELECT tipo FROM invprod_zona WHERE id = ?", [req.params.id]);
+  const terminada = zona?.tipo === "TERMINADA";
+  // Las dos consultas ven la misma foto de la base: si alguien asigna un SKU
+  // entre una y otra, la lectura no sale repetida ni se pierde.
+  const filas = await transaccion(poolBetrost, async (con) => {
+    const [conSku] = await con.query(
+      `SELECT codigo, sku, MAX(referencia) AS referencia, MAX(talla) AS talla,
+              SUM(cantidad) AS cantidad, MAX(fecha) AS fecha, MAX(id) AS ultima
+       FROM invprod_lectura WHERE id_zona = ? AND conteo = ? AND id_pareja = ?${terminada ? " AND sku <> ''" : ""}
+       GROUP BY codigo, sku HAVING SUM(cantidad) > 0 ORDER BY MAX(id) DESC`,
+      [req.params.id, conteo, pareja]);
+    if (!terminada) return conSku.map(({ ultima, ...f }) => f);
+    // En TERMINADA cada lectura sin SKU es una fila, con su `id` para poder cambiarla.
+    const sinSku = await lecturasPendientes(con, req.params.id, conteo, pareja);
+    return [...conSku, ...sinSku.map(({ guardada, ...f }) => ({ ...f, ultima: f.id }))]
+      .sort((a, b) => b.ultima - a.ultima).map(({ ultima, ...f }) => f);
+  });
   success(req, res, 200, filas);
 });
 
@@ -252,25 +267,6 @@ async function datosProducto(con, codigo) {
 }
 
 /**
- * Zona TERMINADA: qué fila toca la lectura.
- * - Con SKU escrito: esa fila (código + SKU).
- * - Al escanear sin SKU: la fila que ya tiene ese código; si no hay, una
- *   fila nueva pendiente de SKU ("").
- * - Al editar o borrar sin SKU: la fila pendiente.
- */
-async function skuDeLaFila(con, req, { zona, conteo, pareja, codigo, sumar }) {
-  const escrito = String(req.body.sku ?? "").trim();
-  if (escrito) return skuValido(escrito);
-  if (!sumar) return "";
-  const [[ultima]] = await con.query(
-    `SELECT sku FROM invprod_lectura
-     WHERE id_zona = ? AND conteo = ? AND id_pareja = ? AND codigo = ?
-     GROUP BY sku HAVING SUM(cantidad) > 0 ORDER BY MAX(id) DESC LIMIT 1`,
-    [zona.id, conteo, pareja.id, codigo]);
-  return ultima ? ultima.sku : "";
-}
-
-/**
  * `calcular(actual)` devuelve cuánto sumar a la cantidad que ya hay.
  * Materia Prima (`mp`): el producto es el código; referencia, descripción, talla
  * y UM salen del catálogo (o N/A) y no hay regla de talla de 33 a 48.
@@ -300,8 +296,18 @@ async function guardarLectura(req, calcular, accion, mp = false) {
     if (!pareja) throw new ErrorDatos(404, "La pareja no pertenece a este inventario.");
 
     // Zona normal: el producto es el código. Zona TERMINADA: código + SKU digitado.
+    // Sin SKU, cada escaneo es una fila nueva pendiente ("").
     let sku = null;
-    if (terminada) sku = await skuDeLaFila(con, req, { zona, conteo, pareja, codigo, sumar: !accion });
+    if (terminada) sku = String(req.body.sku ?? "").trim() ? skuValido(req.body.sku) : "";
+    if (sku === "" && accion) {
+      // Editar o borrar una fila pendiente: solo esa lectura.
+      const contexto = { zona, conteo, pareja };
+      const { pendiente, asignada } = await buscarPendiente(con, { ...contexto, id: req.body.id_lectura, codigo });
+      if (asignada) throw yaAsignada(asignada.sku);
+      await cantidadPendiente(con, req, pendiente, contexto,
+        sumar(pendiente.cantidad, calcular(pendiente.cantidad)));
+      return { codigo, sku: "", referencia: "", talla: pendiente.talla, advertencias: [] };
+    }
     const filtro = terminada ? " AND sku = ?" : "";
     const clave = [zona.id, conteo, pareja.id, codigo, ...(terminada ? [sku] : [])];
     const [[{ total }]] = await con.query(
@@ -331,6 +337,9 @@ async function guardarLectura(req, calcular, accion, mp = false) {
     } else if (!terminada) {
       producto = await datosProducto(con, codigo);
       Object.assign(producto, anterior || {});
+    } else if (sku === "") {
+      // Sin SKU todavía: la fila queda pendiente y se completa en la tabla.
+      producto = { sku: "", referencia: "", talla: codigo.slice(-2), advertencias: [] };
     } else if (anterior) {
       const elegida = String(req.body.referencia ?? "").trim();
       if (elegida && elegida.toUpperCase() !== anterior.referencia.toUpperCase()) {
@@ -338,9 +347,6 @@ async function guardarLectura(req, calcular, accion, mp = false) {
           `El código ${codigo} con SKU ${anterior.sku} ya se registró con la referencia ${anterior.referencia}.`);
       }
       producto = { ...anterior, advertencias: [] };
-    } else if (sku === "") {
-      // Sin SKU todavía: la fila queda pendiente y se completa en la tabla.
-      producto = { sku: "", referencia: "", talla: codigo.slice(-2), advertencias: [] };
     } else {
       producto = await productoPorSku(con, codigo, sku, req.body.referencia);
     }
@@ -396,8 +402,10 @@ export const borrarLectura = ruta(async (req, res) => {
 });
 
 /**
- * Zona TERMINADA: cambia el SKU de una fila de la tabla. Las lecturas no se
- * modifican: se resta la cantidad del SKU anterior y se suma al nuevo.
+ * Zona TERMINADA: escribe o cambia el SKU de una fila de la tabla.
+ * - Fila pendiente (sin SKU): se le pone a esa lectura, que se suma con las del
+ *   mismo código y SKU.
+ * - Fila que ya tenía SKU: se resta la cantidad del SKU anterior y se suma al nuevo.
  */
 export const cambiarSku = ruta(async (req, res) => {
   const { uuid, id_pareja } = req.body;
@@ -420,10 +428,21 @@ export const cambiarSku = ruta(async (req, res) => {
     if (!pareja) throw new ErrorDatos(404, "La pareja no pertenece a este inventario.");
 
     const fila = [zona.id, conteo, pareja.id, codigo];
-    const [[{ total }]] = await con.query(
-      `SELECT COALESCE(SUM(cantidad), 0) AS total FROM invprod_lectura
-       WHERE id_zona = ? AND conteo = ? AND id_pareja = ? AND codigo = ? AND sku = ?`, [...fila, antes]);
-    if (Number(total) <= 0) throw new ErrorDatos(404, "Ese registro ya no está en la tabla. Recarga.");
+    const contexto = { zona, conteo, pareja };
+    let pendiente = null;
+    let total = 0;
+    if (!antes) {
+      const r = await buscarPendiente(con, { ...contexto, id: req.body.id_lectura, codigo });
+      // Doble clic o reenvío por mala red: ya quedó con ese SKU.
+      if (r.asignada?.sku.toUpperCase() === nuevo) return { codigo, ...r.asignada };
+      if (r.asignada) throw yaAsignada(r.asignada.sku);
+      pendiente = r.pendiente;
+    } else {
+      [[{ total }]] = await con.query(
+        `SELECT COALESCE(SUM(cantidad), 0) AS total FROM invprod_lectura
+         WHERE id_zona = ? AND conteo = ? AND id_pareja = ? AND codigo = ? AND sku = ?`, [...fila, antes]);
+    }
+    if (!pendiente && Number(total) <= 0) throw new ErrorDatos(404, "Ese registro ya no está en la tabla. Recarga.");
 
     // Si el código ya tiene ese SKU en la zona, se conserva su referencia.
     const [[existente]] = await con.query(
@@ -442,6 +461,10 @@ export const cambiarSku = ruta(async (req, res) => {
     } else {
       const { advertencias, ...datos } = await productoPorSku(con, codigo, nuevo, req.body.referencia);
       producto = datos;
+    }
+    if (pendiente) {
+      await asignarSku(con, req, pendiente, contexto, producto);
+      return { codigo, ...producto };
     }
     if (producto.sku.toUpperCase() === antes.toUpperCase()) return { codigo, ...producto };
 
